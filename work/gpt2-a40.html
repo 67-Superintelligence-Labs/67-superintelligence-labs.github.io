@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPT-2 inference on one A40 · 67 Superintelligence Labs</title>
+<meta name="description" content="Our GPT-2 inference engine scores 2.7× a cuBLASLt baseline on an A40.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="GPT-2 inference on one A40">
+<meta property="og:description" content="Our GPT-2 inference engine scores 2.7× a cuBLASLt baseline on an A40.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/gpt2-a40.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Systems</div>
+    <h1>GPT-2 inference on one A40</h1>
+    <p class="dek">GPT-2 small, as fast as we could make it on a single NVIDIA A40, with custom GEMM kernels instead of cuBLAS.</p>
+  </div>
+
+  <div class="claim">
+    <div class="stat">
+      <div class="num">2.7<sup>&times;</sup></div>
+      <p>The benchmark score of a build with every GEMM on cuBLASLt in FP16. Prefill runs 2.3 times faster and decoding 3.9 times faster.</p>
+    </div>
+    <dl class="mono">
+      <dt>Hardware</dt><dd>NVIDIA A40, 48 GB</dd>
+      <dt>Model</dt><dd>GPT-2 small, 124M parameters</dd>
+      <dt>Precision</dt><dd>int8 matmuls, fp16 attention and KV cache</dd>
+      <dt>Accuracy</dt><dd>At most 0.78% higher perplexity than the FP32 reference, over 196 test cases</dd>
+      <dt>Score</dt><dd>Speedup over a reference implementation, (prefill)<sup>0.7</sup> &times; (decode)<sup>0.3</sup>, geometric mean over the benchmark shapes</dd>
+    </dl>
+  </div>
+
+  <table class="results slim">
+    <thead><tr><th>Version</th><th class="num">Prefill tok/s</th><th class="num">Decode tok/s</th><th class="num">Score</th></tr></thead>
+    <tbody>
+      <tr><td>Reference implementation</td><td class="num">39,101</td><td class="num">885</td><td class="num">1.00</td></tr>
+      <tr><td>cuBLASLt FP16 GEMMs</td><td class="num">190,873</td><td class="num">4,490</td><td class="num">4.93</td></tr>
+      <tr class="ours"><td>Ours, custom int8 GEMMs</td><td class="num">432,602</td><td class="num">17,400</td><td class="num">13.15</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><b>Table 1.</b> All three measured in the same run on one A40.</p>
+  <p class="tcap">There's also a <a href="gpt2-browser.html">browser version</a> you can run on your own GPU.</p>
+
+  <div class="body">
+    <h2><b>01</b>&ensp;Optimizations</h2>
+    <div class="txt">
+      <h3 class="tier mono">Quantization</h3>
+      <ul class="opts">
+        <li><b>FP16 activations and half2 math</b><span>Half the bytes of FP32, two values per instruction.</span></li>
+        <li><b>Rotation folded into the weights</b><span>Orthogonal rotation plus per-head Hadamards spread outliers; free at run time.</span></li>
+        <li><b>LayerNorm parameters folded into the weights</b><span>With a centered residual, LayerNorm needs no gains or biases.</span></li>
+        <li><b>int8 tensor-core matmuls</b><span>All four matmuls per block; per-row activation scales, per-channel weight scales.</span></li>
+        <li><b>Quantization fused into epilogues</b><span>The MLP&#x27;s output is quantized to int8 in registers.</span></li>
+        <li><b>W8A16 at small batch</b><span>int8 weights, FP16 activations: half the weight bytes.</span></li>
+        <li><b>6-bit logits weights</b><span>Token ids 16384 and up stored in 6 bits.</span></li>
+        <li><b>int8 KV-cache copy</b><span>Decode reads half the cache bytes from 5 sequences up.</span></li>
+      </ul>
+      <h3 class="tier mono">Matmul kernels</h3>
+      <ul class="opts">
+        <li><b>Vectorized 16-byte loads</b><span>Wide memory transactions throughout.</span></li>
+        <li><b>Shared-memory tiling</b><span>Matmul and attention tiles reused from shared memory.</span></li>
+        <li><b>Tensor cores through hand-written PTX</b><span>mma.sync for FP16 and int8; no library calls.</span></li>
+        <li><b>ldmatrix fragment loads</b><span>Feeds the tensor cores from shared memory in one instruction.</span></li>
+        <li><b>cp.async multi-stage pipelines</b><span>2-3 stage copies overlap memory loads with math.</span></li>
+        <li><b>Swizzled shared-memory layouts</b><span>Avoid bank conflicts in the int8 matmul pipeline.</span></li>
+        <li><b>Grouped tile ordering</b><span>In the large int8 matmuls, neighboring blocks share input rows, for L2 reuse.</span></li>
+        <li><b>Split-K matmuls</b><span>More parallel work for few-row matmuls; partial sums reduced in L2.</span></li>
+        <li><b>Tile size chosen per call</b><span>A cost model picks tiles that fill the last wave.</span></li>
+        <li><b>Occupancy tuning</b><span>Launch bounds and blocks per SM tuned per kernel.</span></li>
+        <li><b>Weights re-laid-out at load</b><span>Contiguous per-block slices, so streaming reads are sequential.</span></li>
+        <li><b>Weight-streaming matrix-vector tiles</b><span>At 1-32 sequences, each weight is read once, straight from memory.</span></li>
+        <li><b>Staggered paired blocks</b><span>One block&#x27;s epilogue overlaps its partner&#x27;s main loop.</span></li>
+      </ul>
+      <h3 class="tier mono">Fusion</h3>
+      <ul class="opts">
+        <li><b>Fused matmul epilogues</b><span>Bias, GELU and residual add applied before results leave registers.</span></li>
+        <li><b>Warp-shuffle reductions</b><span>LayerNorm and softmax sums stay in registers.</span></li>
+        <li><b>Fast math</b><span>Hardware tanh for GELU; exp2-based softmax.</span></li>
+        <li><b>LayerNorm fused into the split-K reduction</b><span>The residual projection&#x27;s reduce step writes the next LayerNorm&#x27;s output directly in int8.</span></li>
+        <li><b>K/V written by the QKV matmul</b><span>No separate cache-append kernel.</span></li>
+        <li><b>Last-row logits only</b><span>Logits computed just for the rows the caller reads.</span></li>
+        <li><b>Last layer pruned</b><span>The final block runs only for rows whose logits are read.</span></li>
+        <li><b>Early un-rotation at 2-4 sequences</b><span>Moved next to the last MLP, using a second weight copy.</span></li>
+      </ul>
+      <h3 class="tier mono">Attention</h3>
+      <ul class="opts">
+        <li><b>Flash-style attention</b><span>Online softmax; the score matrix never touches memory.</span></li>
+        <li><b>Split-K decode attention</b><span>Long caches split across blocks, partial softmaxes merged.</span></li>
+        <li><b>Attention tile scheduling</b><span>Longest query tiles first, in groups of 24 heads.</span></li>
+      </ul>
+      <h3 class="tier mono">Launch and scheduling</h3>
+      <ul class="opts">
+        <li><b>Activations preallocated at load</b><span>One buffer set shared by all 12 blocks; no per-call allocation.</span></li>
+        <li><b>CUDA graphs</b><span>Each call shape&#x27;s launch sequence recorded once, then replayed.</span></li>
+        <li><b>Eager first call</b><span>A new shape runs directly while its graph is captured alongside.</span></li>
+        <li><b>Graphs updated in place</b><span>A changed shape updates the existing graph instead of rebuilding.</span></li>
+        <li><b>Decode position through pinned memory</b><span>One graph serves every decode step.</span></li>
+        <li><b>Persistent single-launch decode kernel</b><span>A whole decode step (up to 32 sequences) in one launch.</span></li>
+        <li><b>Persistent prefill kernel</b><span>Prefills up to 192 rows, and the end of longer ones.</span></li>
+        <li><b>Dependency counters in global memory</b><span>Blocks wait only for the tiles they need.</span></li>
+        <li><b>Weights prefetched before waiting</b><span>Loads overlap the wait for the previous tiles.</span></li>
+        <li><b>Relaxed-ordering polls</b><span>Counter polls without full memory fences.</span></li>
+        <li><b>Counters kept across calls</b><span>Step numbers keep growing, so there&#x27;s no reset between calls.</span></li>
+        <li><b>Two halves on parallel graph branches</b><span>Passes of about 880+ rows run as two concurrent halves.</span></li>
+      </ul>
+      <h3 class="tier mono">Decoding</h3>
+      <ul class="opts">
+        <li><b>KV cache</b><span>Prefill stores K/V; each decode step computes only the new token.</span></li>
+        <li><b>Prompt-lookup speculative decoding</b><span>Drafts copied from earlier text after a 3+ token match.</span></li>
+        <li><b>Adaptive draft length</b><span>15 drafts per sequence, up to 63 while guesses keep matching.</span></li>
+        <li><b>Batched verification passes</b><span>Up to 128 draft rows checked in one forward pass.</span></li>
+        <li><b>Kept logits returned by pointer</b><span>An accepted draft costs no compute and no copy.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="body tight">
+    <h2><b>02</b>&ensp;What each piece is worth</h2>
+    <div class="txt">
+      <p>We took the finished engine and turned off one thing at a time.</p>
+    </div>
+  </div>
+
+  <table class="results abl">
+    <thead><tr><th>Removed from the finished engine</th><th class="num">Score</th><th class="num">vs final</th><th class="num">Prefill</th><th class="num">Decode</th></tr></thead>
+    <tbody>
+      <tr class="base"><td>Nothing removed (the finished engine)</td><td class="num">13.104</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td></tr>
+      <tr><td>Persistent kernels <span class="mono nte">(also disables speculative decoding and the medium-prefill kernel)</span></td><td class="num">9.381</td><td class="num">&minus;28.4%</td><td class="num">&minus;8.3%</td><td class="num">&minus;59.8%</td></tr>
+      <tr><td>Prompt-lookup speculative decoding</td><td class="num">11.223</td><td class="num">&minus;14.4%</td><td class="num">+0.0%</td><td class="num">&minus;40.4%</td></tr>
+      <tr><td>Last layer run only for rows that make logits</td><td class="num">12.556</td><td class="num">&minus;4.2%</td><td class="num">&minus;5.9%</td><td class="num">0.0%</td></tr>
+      <tr><td>Fast tanh in GELU</td><td class="num">12.633</td><td class="num">&minus;3.6%</td><td class="num">&minus;3.2%</td><td class="num">&minus;4.6%</td></tr>
+      <tr><td>Long prefills split into two parallel halves</td><td class="num">12.650</td><td class="num">&minus;3.5%</td><td class="num">&minus;5.0%</td><td class="num">+0.3%</td></tr>
+      <tr><td>int8 copy of the KV cache for decode</td><td class="num">12.845</td><td class="num">&minus;2.0%</td><td class="num">&minus;0.1%</td><td class="num">&minus;6.3%</td></tr>
+      <tr><td>Short prefills through the decode kernel</td><td class="num">12.879</td><td class="num">&minus;1.7%</td><td class="num">&minus;1.5%</td><td class="num">&minus;2.2%</td></tr>
+      <tr><td>6-bit logits weights</td><td class="num">12.888</td><td class="num">&minus;1.7%</td><td class="num">&minus;1.3%</td><td class="num">&minus;2.4%</td></tr>
+      <tr class="nil"><td>Launching a new shape while its graph is captured</td><td class="num">13.109</td><td class="num">+0.04%</td><td class="num">+0.1%</td><td class="num">&minus;0.1%</td></tr>
+      <tr class="sep"><td>int8&#x00D7;int8 matmuls in the per-operation path <span class="mono nte">(no-cache mode, against 5.996)</span></td><td class="num">3.342</td><td class="num">&minus;44.3%</td><td class="num">&mdash;</td><td class="num">&mdash;</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><b>Table 2.</b> One A40, all eleven builds interleaved in a single job, three runs each. The finished engine scored 13.104 here against 13.149 on the leaderboard, a gap inside the spread between machines. Its three runs span 0.29%, so every row down to 1.7% is well clear of noise and the +0.04% row is no change at all.</p>
+  <p class="tcap">The losses don&#x27;t add up: turning off the persistent kernels also turns off speculative decoding, so those two rows share some of the same gain. The last row is measured without the KV cache because that build fails the accuracy check with it; there the per-operation path runs on every pass, and the persistent kernels stay int8 either way. Every other build passes.</p>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

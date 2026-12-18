@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkyBlock inflation &middot; 67 Superintelligence Labs</title>
+<meta name="description" content="Tracking what a Hypixel SkyBlock coin is worth, against gems bought with real money and against a basket of long-lived in-game items.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="SkyBlock inflation">
+<meta property="og:description" content="Tracking what a Hypixel SkyBlock coin is worth, against gems bought with real money and against a basket of long-lived in-game items.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/skyblock-inflation.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Economics</div>
+    <h1>SkyBlock inflation</h1>
+    <p class="dek">What is a Hypixel SkyBlock coin worth over time? We measured it two ways, against gems bought with real money and against a basket of long-lived items, and the two answers disagree.</p>
+    <p class="links mono"><a href="https://github.com/67-Superintelligence-Labs/skyblock-inflation">Code and results</a></p>
+  </div>
+
+  <div class="claim">
+    <div class="stat">
+      <div class="num">10<sup>&times;</sup></div>
+      <p>More coins to buy one gem than in January 2021, measured through the Booster Cookie on the bazaar. Most of the climb happened before 2025.</p>
+    </div>
+    <dl class="mono">
+      <dt>Source</dt><dd>The Coflnet public API, fetched December 2026</dd>
+      <dt>Span</dt><dd>Gem series daily from September 2020 to December 2026, 2,270 days. Item index from September 2019 for auction gear and March 2020 for bazaar materials</dd>
+      <dt>Gem price</dt><dd>Daily mid of bazaar buy and sell for a Booster Cookie, divided by 325 gems</dd>
+      <dt>Item basket</dt><dd>22 auction items and 46 bazaar materials, each with at least 1,500 priced days</dd>
+      <dt>Index</dt><dd>Chained T&ouml;rnqvist, with chained Jevons and 300 random half-baskets as checks</dd>
+      <dt>Status</dt><dd>A first pass. Unpublished, and not reconciled against any existing index</dd>
+    </dl>
+  </div>
+  <figure class="chart"><svg viewBox="0 0 1000 440" role="img" aria-label="Three index lines on a log scale, January 2021 equals 100. Coins per gem climbs to about 1046 by late 2026. The equal-weighted item basket ends near 100 and the value-weighted basket near 52."><line class="gl" x1="56" y1="398.0" x2="764" y2="398.0"/><text class="ty" x="46" y="402.0" text-anchor="end">50</text><line class="gl" x1="56" y1="322.0" x2="764" y2="322.0"/><text class="ty" x="46" y="326.0" text-anchor="end">100</text><line class="gl" x1="56" y1="246.0" x2="764" y2="246.0"/><text class="ty" x="46" y="250.0" text-anchor="end">200</text><line class="gl" x1="56" y1="170.0" x2="764" y2="170.0"/><text class="ty" x="46" y="174.0" text-anchor="end">400</text><line class="gl" x1="56" y1="94.0" x2="764" y2="94.0"/><text class="ty" x="46" y="98.0" text-anchor="end">800</text><line class="gl" x1="56" y1="18.0" x2="764" y2="18.0"/><text class="ty" x="46" y="22.0" text-anchor="end">1600</text><text class="tx" x="56.0" y="426" text-anchor="middle">2021</text><text class="tx" x="174.0" y="426" text-anchor="middle">2022</text><text class="tx" x="292.0" y="426" text-anchor="middle">2023</text><text class="tx" x="410.0" y="426" text-anchor="middle">2024</text><text class="tx" x="528.0" y="426" text-anchor="middle">2025</text><text class="tx" x="646.0" y="426" text-anchor="middle">2026</text><text class="tx" x="764.0" y="426" text-anchor="middle">2027</text><polyline class="ln" points="56.0,322.0 65.8,310.5 75.7,300.6 85.5,293.3 95.3,283.2 105.2,285.9 115.0,284.4 124.8,260.6 134.7,247.7 144.5,229.6 154.3,214.1 164.2,211.4 174.0,228.5 183.8,230.1 193.7,233.9 203.5,232.4 213.3,227.5 223.2,226.8 233.0,238.3 242.8,242.2 252.7,244.9 262.5,212.8 272.3,206.9 282.2,208.3 292.0,202.9 301.8,186.4 311.7,183.0 321.5,154.7 331.3,138.7 341.2,143.9 351.0,145.7 360.8,137.7 370.7,130.6 380.5,136.3 390.3,136.4 400.2,125.0 410.0,123.1 419.8,115.1 429.7,116.3 439.5,114.3 449.3,99.5 459.2,84.0 469.0,89.6 478.8,80.1 488.7,74.3 498.5,73.4 508.3,81.9 518.2,80.4 528.0,69.7 537.8,68.5 547.7,76.9 557.5,81.9 567.3,87.6 577.2,86.0 587.0,96.1 596.8,101.5 606.7,94.3 616.5,94.6 626.3,98.4 636.2,109.1 646.0,113.4 655.8,107.8 665.7,100.2 675.5,93.0 685.3,77.5 695.2,70.4 705.0,78.6 714.8,84.9 724.7,80.8 734.5,74.5 744.3,64.6" opacity="1.00"/><polyline class="ln" points="56.0,322.0 65.8,321.8 75.7,320.7 85.5,317.7 95.3,319.2 105.2,324.0 115.0,326.5 124.8,325.8 134.7,322.3 144.5,320.0 154.3,315.3 164.2,315.2 174.0,306.4 183.8,312.6 193.7,320.0 203.5,319.9 213.3,325.6 223.2,331.3 233.0,329.1 242.8,329.6 252.7,323.7 262.5,320.4 272.3,322.4 282.2,317.3 292.0,311.3 301.8,308.4 311.7,306.7 321.5,295.3 331.3,274.6 341.2,292.1 351.0,294.9 360.8,296.1 370.7,289.3 380.5,292.5 390.3,291.3 400.2,292.4 410.0,285.2 419.8,289.3 429.7,284.6 439.5,288.1 449.3,285.6 459.2,285.7 469.0,287.2 478.8,285.4 488.7,283.0 498.5,285.3 508.3,285.5 518.2,281.1 528.0,275.1 537.8,281.6 547.7,288.0 557.5,297.3 567.3,296.5 577.2,302.7 587.0,309.1 596.8,308.7 606.7,309.5 616.5,310.1 626.3,315.2 636.2,312.2 646.0,314.4 655.8,322.2 665.7,318.1 675.5,317.3 685.3,316.9 695.2,316.5 705.0,313.8 714.8,320.7 724.7,318.8 734.5,318.7 744.3,322.4" opacity="0.82"/><polyline class="ln" points="56.0,322.0 65.8,329.5 75.7,341.2 85.5,341.2 95.3,343.8 105.2,352.5 115.0,367.1 124.8,363.2 134.7,360.5 144.5,357.7 154.3,353.7 164.2,346.5 174.0,340.2 183.8,354.6 193.7,362.2 203.5,356.7 213.3,355.6 223.2,361.4 233.0,359.9 242.8,356.8 252.7,351.9 262.5,358.2 272.3,360.5 282.2,356.8 292.0,352.2 301.8,354.1 311.7,356.1 321.5,338.2 331.3,321.7 341.2,336.6 351.0,337.9 360.8,335.0 370.7,336.4 380.5,339.3 390.3,337.6 400.2,338.0 410.0,334.9 419.8,336.4 429.7,336.5 439.5,336.3 449.3,334.3 459.2,334.4 469.0,336.0 478.8,333.6 488.7,330.9 498.5,335.8 508.3,337.5 518.2,335.4 528.0,330.4 537.8,335.0 547.7,341.8 557.5,346.3 567.3,346.5 577.2,355.2 587.0,361.1 596.8,363.0 606.7,361.3 616.5,363.2 626.3,363.3 636.2,369.7 646.0,374.6 655.8,378.7 665.7,373.5 675.5,373.4 685.3,372.3 695.2,373.2 705.0,370.6 714.8,377.3 724.7,378.2 734.5,383.6 744.3,382.5" opacity="0.64" stroke-dasharray="5 4"/><text class="lb" x="754.3" y="68.6" opacity="1.00">Coins per gem</text><text class="lb" x="754.3" y="326.4" opacity="0.82">Items, equal-weighted</text><text class="lb" x="754.3" y="386.5" opacity="0.64">Items, value-weighted</text></svg>
+  </figure>
+  <p class="tcap"><b>Figure 1.</b> January 2021 = 100, on a log scale. Monthly medians. Price data from the <a href="https://sky.coflnet.com">Coflnet</a> public API.</p>
+
+  <div class="body">
+    <h2><b>01</b>&ensp;Measured against gems</h2>
+    <div class="txt">
+      <p>A Booster Cookie costs 325 gems, and gems are bought with money, so the coin price of a cookie is roughly what coins are worth against the real-money side of the game. That price went from about 4,250 coins per gem in January 2021 to about 44,400 in November 2026. Most of the move was over by early 2025, and it has stayed within about 30% of that level since.</p>
+      <p>The cookie&#x27;s own perks were altered more than once over this period, which moves demand for it on its own, so some of the climb is about the cookie and not about coins.</p>
+    </div>
+  </div>
+
+  <div class="body">
+    <h2><b>02</b>&ensp;Measured against items</h2>
+    <div class="txt">
+      <p>The basket of long-lived items ends at 52 against a base of 100 when weighted by how much players actually spend on each item, and at 95 when weighted equally, so neither weighting shows a broad rise in item prices.</p>
+      <p>The value-weighted fall is driven by a few heavily traded materials getting much cheaper: enchanted coal blocks went from about 140,000 coins to about 26,000 over the same period. Farmable things get cheaper as players get better at farming them, which fits, though we have not tested that explanation.</p>
+    </div>
+  </div>
+
+  <div class="body">
+    <h2><b>03</b>&ensp;Why the two disagree</h2>
+    <div class="txt">
+      <p>Coins lost about 90% of their value against gems while buying roughly as many in-game items as before. These are genuinely different questions, and they need not move together, but the size of the gap is not something this first pass accounts for.</p>
+      <ul><li>The basket was chosen in hindsight from items we knew had lasted, and it holds nothing introduced after 2021, so it misses new items that arrive priced high.</li><li>Weighting moves the answer from 52 to 95 on this scale. Random half-baskets land between 34 and 78 (5th to 95th percentile), and dropping Hyperion alone moves the ending level from 52 to 42.</li><li>Auction prices average across reforges, stars and enchants, so a rare item can jump because of what sold rather than what it is worth.</li><li>The coins-per-USD columns in the data apply today&#x27;s gem bundle prices to every date. Real store history was not obtainable, so those columns are illustrative and are not used here.</li></ul>
+    </div>
+  </div>
+
+  <div class="body">
+    <h2><b>04</b>&ensp;This has been tracked before</h2>
+    <div class="txt">
+      <p><a href="https://skykings.net/inflation">SkyKings</a> publishes a bazaar volume-weighted index, and there are several long-running forum threads going back to 2021, so this is well-covered ground. What we add is a stated method that reaches back to 2019 for auction items, and a coins-per-gem series beside it. We have not reconciled our numbers against the SkyKings index, so we cannot say whether the two agree.</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

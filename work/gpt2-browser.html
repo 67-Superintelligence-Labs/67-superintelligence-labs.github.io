@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPT-2 in your browser · 67 Superintelligence Labs</title>
+<meta name="description" content="GPT-2 small on your own GPU, in a browser tab, with WebGPU.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="GPT-2 in your browser">
+<meta property="og:description" content="GPT-2 small on your own GPU, in a browser tab, with WebGPU.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/gpt2-browser.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Systems</div>
+    <h1>GPT-2 in your browser</h1>
+    <p class="dek">GPT-2 small on your own GPU, in this tab, with WebGPU.</p>
+    <p class="links mono"><a href="https://github.com/67-Superintelligence-Labs/gpt2-webgpu">Code</a></p>
+  </div>
+
+  <div class="demo-wrap">
+      <div class="demo">
+                <textarea id="prompt" rows="3" placeholder="Type a prompt"></textarea>
+        <div class="demo-row"><button id="run" type="button">Load model</button><span id="status" class="mono muted"></span></div>
+        <div id="out" class="demo-out"></div>
+        <dl class="demo-stats mono">
+          <dt>First token</dt><dd id="s-pre">&mdash;</dd>
+          <dt>Decode tok/s</dt><dd id="s-dec">&mdash;</dd>
+          <dt>GPU</dt><dd id="s-gpu">&mdash;</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="rule">
+  </div>
+
+  <div class="body">
+    <h2><b>01</b>&ensp;Optimizations</h2>
+    <div class="txt">
+      <h3 class="tier mono">Quantization</h3>
+      <ul class="opts">
+        <li><b>4-bit weights</b><span>Transformer layers in int4 with an fp16 scale per 32 weights. 86 MB in total.</span></li>
+        <li><b>Tied int8 embedding</b><span>One table serves the token lookup and the logits.</span></li>
+      </ul>
+      <h3 class="tier mono">Kernels</h3>
+      <ul class="opts">
+        <li><b>16-byte weight loads</b><span>Each thread reads four columns&#x27; weights at once.</span></li>
+        <li><b>Coalesced weight layout</b><span>Packed so neighboring threads read neighboring memory.</span></li>
+        <li><b>Shared-memory reductions</b><span>LayerNorm, softmax and split-K sums stay on chip.</span></li>
+        <li><b>Separate prefill and decode kernels</b><span>Tiled matmuls for prompts, matrix-vector kernels for single tokens.</span></li>
+        <li><b>Split-K matrix-vector products</b><span>32 threads share each column group&#x27;s reduction.</span></li>
+        <li><b>Wide attention</b><span>256 threads per head over the cache.</span></li>
+      </ul>
+      <h3 class="tier mono">Fusion</h3>
+      <ul class="opts">
+        <li><b>Fused epilogues</b><span>Bias, GELU and residual add applied before results are stored.</span></li>
+        <li><b>LayerNorm fused into the next matmul</b><span>Each decode workgroup normalizes its own input.</span></li>
+        <li><b>K/V written by the QKV matmul</b><span>No separate cache-append kernel during decode.</span></li>
+        <li><b>Last-row logits only</b><span>Prefill computes logits just for the final position.</span></li>
+      </ul>
+      <h3 class="tier mono">Decoding</h3>
+      <ul class="opts">
+        <li><b>KV cache</b><span>Each decode step computes only the new token.</span></li>
+        <li><b>Sampling on the GPU</b><span>Min-p filter and Gumbel-max sampling; logits stay on the GPU.</span></li>
+        <li><b>GPU-resident decode loop</b><span>Each step reads its token from GPU memory; 16 steps per submission.</span></li>
+        <li><b>Two submissions in flight</b><span>The next batch is queued while the page reads the previous one.</span></li>
+        <li><b>Buffers allocated once</b><span>Every activation and the cache are created at load.</span></li>
+      </ul>
+      <h3 class="tier mono">Loading</h3>
+      <ul class="opts">
+        <li><b>Download starts on page open</b><span>Weights start downloading when the page loads.</span></li>
+        <li><b>Kernels compiled and warmed at load</b><span>A one-token run at load triggers shader compilation.</span></li>
+        <li><b>Weights cached in the browser</b><span>Later visits load the weights from the browser cache.</span></li>
+      </ul>
+    </div>
+  </div>
+</main>
+<script type="module" src="gpt2/demo.js"></script>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

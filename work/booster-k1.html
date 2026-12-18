@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booster K1 does the 6-7 · 67 Superintelligence Labs</title>
+<meta name="description" content="Getting a Booster K1 humanoid to do the 6-7.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="Booster K1 does the 6-7">
+<meta property="og:description" content="Getting a Booster K1 humanoid to do the 6-7.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/booster-k1.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Robotics</div>
+    <h1>Booster K1 does the <span class="nw">6-7</span></h1>
+    <p class="dek">Getting a Booster K1 humanoid to do the <span class="nw">6-7</span>.</p>
+  </div>
+  <figure class="shot">
+    <video src="img/k1-67.mp4" poster="img/k1-67.jpg" width="1280" height="720" autoplay muted loop playsinline></video>
+    <figcaption class="tcap">Ten seconds of the motion in MuJoCo, with the robot standing on its own under gravity.</figcaption>
+  </figure>
+  <div class="body">
+    <h2><b>01</b>&ensp;Setup</h2>
+    <div class="txt"><ul><li>Robot: the official Booster K1 22-joint model, unmodified.</li><li>Simulator: MuJoCo, with a floating base and no external support.</li><li>Control: PD torque on every joint at 1 kHz, within the motors' limits. The legs hold a crouched stance.</li><li>Motion: the forearms alternate up and down, out of phase, at 5.5 Hz with about 41&deg; of elbow swing.</li><li>Limits: the model's arm motors would reach their speed and torque limits at about 14 Hz. 5.5 Hz keeps both under half, leaving margin for real hardware.</li><li>Stability: trunk tilt stays under 6&deg; and the base drifts 2.5 mm over 10 s.</li></ul></div>
+  </div>
+  <p class="tcap">K1 model &copy; 2025 Booster Robotics, BSD-3-Clause.</p>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

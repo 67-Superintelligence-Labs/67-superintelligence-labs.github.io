@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EFX₀ when every agent values at most three goods · 67 Superintelligence Labs</title>
+<meta name="description" content="Complete EFX₀ allocations always exist when each agent values at most three goods, and we find one in O(n(n+m)) time.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="EFX₀ when every agent values at most three goods">
+<meta property="og:description" content="Complete EFX₀ allocations always exist when each agent values at most three goods, and we find one in O(n(n+m)) time.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/efx0.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Fair division</div>
+    <h1>EFX<sub>0</sub> when every agent values at most three goods</h1>
+    <p class="dek">Complete EFX<sub>0</sub> allocations always exist when each agent positively values at most three goods, and we find one in O(n(n+m)) time.</p>
+    <p class="links mono"><a href="https://github.com/evanlin23/efx0-three-goods-proof">Proof and Lean code</a></p>
+  </div>
+  <div class="claim">
+    <div class="stat">
+      <div class="num">4n</div>
+      <p>The most trades the algorithm, Draft and Exchange, ever needs. It also uses at most n peeling rounds.</p>
+    </div>
+    <dl class="mono">
+      <dt>Valuations</dt><dd>Nonnegative and additive</dd>
+      <dt>Restriction</dt><dd>Each agent values at most three goods above zero; any number at zero</dd>
+      <dt>Result</dt><dd>A complete EFX<sub>0</sub> allocation; all bundles but at most one have at most two goods</dd>
+      <dt>Time</dt><dd>O(n(n+m)) steps, n agents, m goods</dd>
+      <dt>Checked</dt><dd>Lean 4, core Lean only, no <code>sorry</code>, standard axioms only</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2><b>01</b>&ensp;The theorem</h2>
+    <div class="txt"><p class="thm">Every instance with nonnegative additive valuations in which each agent positively values at most three goods has a complete EFX<sub>0</sub> allocation, in which all bundles but at most one have at most two goods. Algorithm Draft and Exchange computes one in O(n(n&nbsp;+&nbsp;m)) steps, with at most n peeling rounds and at most 4n trades.</p>
+    <p>EFX<sub>0</sub>, also called strong EFX, asks that no agent envies another's bundle once any single good is removed from it, including goods the agent values at zero: v<sub>i</sub>(X<sub>i</sub>) &ge; v<sub>i</sub>(X<sub>j</sub> &minus; h) for all i &ne; j and every h in X<sub>j</sub>.</p></div>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;How it's checked</h2>
+    <div class="txt"><ul><li>Machine-checked in Lean: every result of the paper, the worked examples, the running time as a counted program, and real values through an encoding that answers the same comparisons.</li><li>Not formalized: that one counted step is one machine step, and that the reals behave like that encoding.</li><li>Tested: three earlier implementations and the paper's script, on tens of millions of states and instances, without failure.</li><li>There has been no human peer review.</li></ul></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

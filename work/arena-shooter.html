@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Competitive arena shooter · 67 Superintelligence Labs</title>
+<meta name="description" content="A 1v1 browser arena shooter with custom loadouts, weapon upgrades and a capture objective.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="Competitive arena shooter">
+<meta property="og:description" content="A 1v1 browser arena shooter with custom loadouts, weapon upgrades and a capture objective.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/arena-shooter.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Games</div>
+    <h1>Competitive arena shooter</h1>
+    <p class="dek">Two players drop into a top-down arena in the browser. The server runs the whole match and the browsers only draw it.</p>
+  </div>
+  <figure class="shot">
+    <img src="img/shooter-match.jpg" width="1880" height="1450" alt="A match in progress: a blue player ship on a dark grid, yellow neutral enemies scattered around, wall circles, a minimap, and a countdown to the capture point.">
+    <figcaption class="tcap">A match in progress, with the countdown to the capture point along the top and the whole arena on the minimap.</figcaption>
+  </figure>
+  <div class="claim">
+    <div class="stat">
+      <div class="num">300</div>
+      <p>Loadouts you can take into a match: one of three bodies, then two weapons and two powers chosen from five of each.</p>
+    </div>
+    <dl class="mono">
+      <dt>Players</dt><dd>Two, or one against a bot</dd>
+      <dt>Arena</dt><dd>4000 by 4000 units, with walls in mirrored pairs</dd>
+      <dt>Server</dt><dd>Advances the match 30 times a second and sends each browser a new view</dd>
+      <dt>Match ends</dt><dd>A knockout, a full capture, or a forfeit</dd>
+      <dt>Watching</dt><dd>Any match can be spectated live</dd>
+    </dl>
+  </div>
+  <figure class="shot narrow">
+    <img src="img/shooter-arsenal.jpg" width="1285" height="1378" alt="The loadout screen, showing a chosen body, two weapons and two powers, with the three bodies and their health, speed and regeneration stats below.">
+    <figcaption class="tcap">Picking a loadout. Bodies trade health against speed, and everything you choose is re-checked by the server when the match starts.</figcaption>
+  </figure>
+  <div class="body">
+    <h2><b>01</b>&ensp;Fighting</h2>
+    <div class="txt"><ul><li>Bodies run from 200 health at the slow end to 60 at the fast end.</li><li>Weapons range from a 10-damage rapid gun to a 30-damage sniper, plus one that heals you as it hits and one that does splash damage.</li><li>Powers include a rocket, a short-range teleport and a field that bends bullets for four seconds.</li></ul></div>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;Getting stronger</h2>
+    <div class="txt"><ul><li>Neutral enemies are scattered around the arena, and killing one gives experience.</li><li>Each level offers a choice of three upgrades out of seven: damage, bullet speed, fire rate, movement speed, splash radius, cooldown and lifesteal. Each one is worth 10 to 20 per cent.</li><li>Both players are offered the same three, so you always know what your opponent could have taken.</li></ul></div>
+    <div class="rule"></div>
+    <h2><b>03</b>&ensp;Winning</h2>
+    <div class="txt"><p>Knock the other player out, or stand alone in the capture zone until you reach 100 per cent. The zone opens two minutes in and only fills while exactly one player is inside it. If you are both standing in it, neither of you gains anything.</p></div>
+    <div class="rule"></div>
+    <h2><b>04</b>&ensp;Built with</h2>
+    <div class="txt"><p>TypeScript on Cloudflare Workers. Each match gets its own server-side object running the simulation, and sends compact binary updates over a WebSocket; the browser predicts ahead and corrects itself when the server disagrees.</p></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

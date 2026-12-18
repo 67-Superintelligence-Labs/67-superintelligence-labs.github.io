@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrainrotTCG · 67 Superintelligence Labs</title>
+<meta name="description" content="A trading card game for brainrot characters, running entirely in the browser.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="BrainrotTCG">
+<meta property="og:description" content="A trading card game for brainrot characters, running entirely in the browser.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/brainrottcg.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Products</div>
+    <h1>BrainrotTCG</h1>
+    <p class="dek">A trading card game for brainrot characters. It runs entirely in the browser, and every pull can be checked by anyone without a server.</p>
+    <p class="links mono"><a href="https://brainrottcg.pages.dev">Play it</a><a href="https://github.com/evanlin23/BrainrotTCG">Code</a></p>
+  </div>
+  <figure class="shot">
+    <img src="img/brainrottcg-cards-fan.jpg" width="1200" height="630" alt="Five BrainrotTCG cards fanned out under the game's logo.">
+  </figure>
+  <div class="claim">
+    <div class="stat">
+      <div class="num">1M+</div>
+      <p>Visits to the game since it launched, counted by Cloudflare.</p>
+    </div>
+    <dl class="mono">
+      <dt>Cards</dt><dd>127, in 10 sets, one per meme era</dd>
+      <dt>Packs</dt><dd>5 cards each, six rarities</dd>
+      <dt>Server</dt><dd>None; a static site</dd>
+      <dt>Pulls</dt><dd>Signed and checkable by anyone, on their own device</dd>
+      <dt>Hall of Fame</dt><dd>GitHub Issues as the database, GitHub Actions as the verifier</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2><b>01</b>&ensp;Opening a pack</h2>
+    <div class="txt"><figure class="pipe" aria-label="Player key, set version and ticket number go through Argon2id; the hash seeds a random generator that picks five cards.">
+      <figcaption class="pipe-title mono">Each pack costs one ticket of memory-hard work</figcaption>
+      <div class="pipe-in mono"><span>Your player key</span><span>Set version</span><span>Ticket number</span></div>
+      <div class="pipe-hub mono">Argon2id, 32 MiB</div>
+      <ol class="pipe-flow mono"><li class="">SHA-256</li><li class="">Seeded random</li><li class="">5 cards</li></ol>
+    </figure>
+    <p>The ticket is mined in a background worker while you open the previous pack. The cards come from the ticket, so mining for longer will not improve them.</p></div>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;Checking a pull</h2>
+    <div class="txt"><figure class="pipe" aria-label="Opening a pull link checks its signature, redoes the ticket and confirms the same five cards.">
+      <figcaption class="pipe-title mono">A shared link carries a signed proof of about 130 bytes</figcaption>
+      <ol class="pipe-flow mono"><li class="">Open the link</li><li class="">Check signature</li><li class="">Redo the ticket</li><li class="">Same 5 cards?</li><li class="hi">Verified</li></ol>
+    </figure>
+    <figure class="pipe" aria-label="A submitted pull becomes a GitHub Issue; GitHub Actions re-checks it before it joins the public list.">
+      <figcaption class="pipe-title mono">Hall of Fame entries</figcaption>
+      <ol class="pipe-flow mono"><li class="">Submit a pull</li><li class="">GitHub Issue</li><li class="">Actions re-check it</li><li class="hi">Public list</li></ol>
+    </figure>
+    <p>The proof format is written up as a spec, and a second verifier written only from that spec checks the same test vectors.</p></div>
+    <div class="rule"></div>
+    <h2><b>03</b>&ensp;After a pack</h2>
+    <div class="txt"><figure class="shot" style="margin:0"><img src="img/brainrottcg-pack.jpg" width="2560" height="1160" alt="The result of a pack: five cards with a Brainrot Score of 1,020 and buttons to share or open again."></figure></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

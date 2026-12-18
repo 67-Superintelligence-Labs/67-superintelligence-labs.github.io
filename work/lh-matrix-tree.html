@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LH Matrix Tree · 67 Superintelligence Labs</title>
+<meta name="description" content="A lazy segment tree laid out so fewer nodes are stored: at most 3/4 the memory of the standard one.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="LH Matrix Tree">
+<meta property="og:description" content="A lazy segment tree laid out so fewer nodes are stored: at most 3/4 the memory of the standard one.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/lh-matrix-tree.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Data structures</div>
+    <h1>LH Matrix Tree</h1>
+    <p class="dek">A tree over a sequence of numbers that supports adding to a range, multiplying a range, and asking for the smallest or largest value in a range, each in O(log n) time.</p>
+    <p class="links mono"><a href="https://github.com/evanlin23/Lin-Hegde-Matrix-Tree">Code and writeup</a></p>
+  </div>
+  <div class="claim">
+    <div class="stat">
+      <div class="num">3/4</div>
+      <p>The most memory it uses, as a fraction of what a standard lazy segment tree needs for the same sequence, with a proof that holds for every n.</p>
+    </div>
+    <dl class="mono">
+      <dt>Operations</dt><dd>Add to a range, multiply a range, minimum or maximum over a range</dd>
+      <dt>Each costs</dt><dd>O(log n)</dd>
+      <dt>Setup</dt><dd>O(1)</dd>
+      <dt>Multiplier</dt><dd>Any value, negative and zero included</dd>
+      <dt>Measured</dt><dd>0.72&ndash;0.75&times; the standard tree&rsquo;s arrays; 0.56&times; peak memory at n = 10 million</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2><b>01</b>&ensp;How it is laid out</h2>
+    <div class="txt"><div class="duo tight">
+      <figure>
+        <svg class="tree" viewBox="0 0 560 250" role="img" aria-label="A standard segment tree over seven values: seven leaves holding the values, with six summary nodes above them.">
+          <line class="e" x1="280" y1="36" x2="150" y2="104"/><line class="e" x1="280" y1="36" x2="410" y2="104"/>
+          <line class="e" x1="150" y1="104" x2="80" y2="172"/><line class="e" x1="150" y1="104" x2="220" y2="172"/>
+          <line class="e" x1="410" y1="104" x2="340" y2="172"/><line class="e" x1="410" y1="104" x2="480" y2="172"/>
+          <line class="e" x1="80" y1="172" x2="45" y2="226"/><line class="e" x1="80" y1="172" x2="115" y2="226"/>
+          <line class="e" x1="220" y1="172" x2="185" y2="226"/><line class="e" x1="220" y1="172" x2="255" y2="226"/>
+          <line class="e" x1="340" y1="172" x2="305" y2="226"/><line class="e" x1="340" y1="172" x2="375" y2="226"/>
+          <line class="e" x1="480" y1="172" x2="445" y2="226"/>
+          <circle class="n sum" cx="280" cy="36" r="13"/><circle class="n sum" cx="150" cy="104" r="13"/><circle class="n sum" cx="410" cy="104" r="13"/>
+          <circle class="n sum" cx="80" cy="172" r="13"/><circle class="n sum" cx="220" cy="172" r="13"/><circle class="n sum" cx="340" cy="172" r="13"/><circle class="n sum" cx="480" cy="172" r="13"/>
+          <circle class="n" cx="45" cy="226" r="13"/><circle class="n" cx="115" cy="226" r="13"/><circle class="n" cx="185" cy="226" r="13"/>
+          <circle class="n" cx="255" cy="226" r="13"/><circle class="n" cx="305" cy="226" r="13"/><circle class="n" cx="375" cy="226" r="13"/><circle class="n" cx="445" cy="226" r="13"/>
+        </svg>
+        <figcaption class="tcap">In a standard segment tree the seven values sit in the leaves, with summary nodes above them.</figcaption>
+      </figure>
+      <figure>
+        <svg class="tree" viewBox="0 0 560 240" role="img" aria-label="A tree for seven values: three stored nodes, and four values that live inside their parent instead of getting their own node.">
+  <line class="e" x1="280" y1="50" x2="150" y2="130"/><line class="e" x1="280" y1="50" x2="410" y2="130"/>
+  <line class="e dash" x1="150" y1="130" x2="80" y2="205"/><line class="e dash" x1="150" y1="130" x2="220" y2="205"/>
+  <line class="e dash" x1="410" y1="130" x2="340" y2="205"/><line class="e dash" x1="410" y1="130" x2="480" y2="205"/>
+  <circle class="n" cx="280" cy="50" r="19"/><text class="t" x="280" y="55">4</text><circle class="n" cx="150" cy="130" r="19"/><text class="t" x="150" y="135">2</text><circle class="n" cx="410" cy="130" r="19"/><text class="t" x="410" y="135">6</text>
+  <circle class="n ghost" cx="80" cy="205" r="19"/><text class="t ghost" x="80" y="210">1</text><circle class="n ghost" cx="220" cy="205" r="19"/><text class="t ghost" x="220" y="210">3</text><circle class="n ghost" cx="340" cy="205" r="19"/><text class="t ghost" x="340" y="210">5</text><circle class="n ghost" cx="480" cy="205" r="19"/><text class="t ghost" x="480" y="210">7</text>
+</svg>
+        <figcaption class="tcap">In the LH tree every node holds one value in its in-order position, and the bottom two values of each subtree live inside their parent, which leaves three stored nodes instead of thirteen.</figcaption>
+      </figure>
+    </div></div>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;Where it came from</h2>
+    <div class="txt"><ul><li>It is a lazy segment tree with a different layout. We built it in early 2024 for a university honors assignment, before we knew segment trees existed.</li><li>It stores fewer nodes than a standard segment tree, so it needs fewer arrays.</li></ul></div>
+    <div class="rule"></div>
+    <h2><b>03</b>&ensp;Checks</h2>
+    <div class="txt"><ul><li>The implementation is tested against a brute-force list.</li><li>The memory bound is checked by the test suite for every n up to 5,000, and proved in general in the writeup.</li><li>It is also run against a public judge&rsquo;s official test set for this problem.</li></ul></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

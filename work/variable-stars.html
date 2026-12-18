@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variable stars in TESS and ZTF · 67 Superintelligence Labs</title>
+<meta name="description" content="Searching public sky-survey data for stars that change brightness and are in no catalog.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="Variable stars in TESS and ZTF">
+<meta property="og:description" content="Searching public sky-survey data for stars that change brightness and are in no catalog.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/variable-stars.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Astronomy</div>
+    <h1>Variable stars in TESS and ZTF</h1>
+    <p class="dek">We search public sky-survey data for stars whose brightness repeats on a regular cycle and that no existing catalog lists.</p>
+  </div>
+  <figure class="shot plate">
+    <img src="img/variable-stars-folded.jpg" width="1440" height="880" alt="Six phase-folded light curves in ZTF g and r bands: two sharp eclipses, two rounded double-dip curves, and two smooth waves, each labeled by type and period.">
+    <figcaption class="tcap">Six of the new variables, folded on their periods. They include eclipsing binaries, an ellipsoidal variable and a spotted rotator, labeled here by type and period only. The data is from ZTF.</figcaption>
+  </figure>
+  <div class="claim">
+    <div class="stat">
+      <div class="num">39</div>
+      <p>Periodic variable stars we have found so far that appear in no major catalog.</p>
+    </div>
+    <dl class="mono">
+      <dt>Searched</dt><dd>About 30% of the ZTF sky, and every red dwarf within 100 pc with a TESS light curve</dd>
+      <dt>New means</dt><dd>Nothing in AAVSO VSX within 10&Prime;, no Gaia DR4 variable within 3&Prime;, nothing in SIMBAD within 3&Prime;</dd>
+      <dt>Types</dt><dd>27 eclipsing binaries, plus 6 ellipsoidal and 6 rotating candidates</dd>
+      <dt>Also</dt><dd>116 cataloged variables given their first period or type</dd>
+      <dt>Status</dt><dd>Unpublished, and not yet submitted to any catalog</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2><b>01</b>&ensp;How it works</h2>
+    <div class="txt"><figure class="pipe" aria-label="Survey light curves go through a period search, artifact filters, review by eye and a cross-match against catalogs.">
+      <figcaption class="pipe-title mono">Every candidate clears the same checks</figcaption>
+      <ol class="pipe-flow mono"><li class="">Survey light curves</li><li class="">Period search</li><li class="">Artifact filters</li><li class="">Review by eye</li><li class="">Catalog cross-match</li></ol>
+    </figure></div>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;Checks</h2>
+    <div class="txt"><ul><li>A period has to repeat in independent light curves. Of the new variables seen in more than one ZTF field, 13 of 14 repeat in every field.</li><li>Every surviving candidate is inspected by eye: of 728 reviewed, 282 were real and 272 were junk.</li><li>As a blind test the same pipeline recovers known objects: 38 TESS planet candidates, about 20 supernovae and several active galaxies.</li></ul></div>
+    <div class="rule"></div>
+    <h2><b>03</b>&ensp;Caveats</h2>
+    <div class="txt"><ul><li>&ldquo;New&rdquo; means absent from those three catalogs. Other surveys occasionally list one.</li><li>The review by eye has not been repeated independently.</li><li>No new planet candidate survived the TESS checks.</li></ul></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

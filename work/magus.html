@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editing the alignment graph in MAGUS · 67 Superintelligence Labs</title>
+<meta name="description" content="Edits to the MAGUS alignment graph that cut alignment error by 0.59 points across 70 datasets.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="Editing the alignment graph in MAGUS">
+<meta property="og:description" content="Edits to the MAGUS alignment graph that cut alignment error by 0.59 points across 70 datasets.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/magus.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Computational biology</div>
+    <h1>Editing the alignment graph in MAGUS</h1>
+    <p class="dek">MAGUS builds a large multiple sequence alignment by merging smaller ones through a graph of alignment columns. We edit that graph before it's clustered.</p>
+    <p class="links mono"><a href="https://github.com/evanlin23/magus-graphmods">Code and results</a></p>
+  </div>
+  <div class="claim">
+    <div class="stat">
+      <div class="num">0.59<sup>pts</sup></div>
+      <p>Lower alignment error than unmodified MAGUS, averaged over 70 datasets. It was better on 53 of them, tied on 10 and worse on 7.</p>
+    </div>
+    <dl class="mono">
+      <dt>Error</dt><dd>Mean of SPFN and SPFP, in percent</dd>
+      <dt>Baseline</dt><dd>Unmodified MAGUS: 11.34% mean error</dd>
+      <dt>Datasets</dt><dd>70: ROSE 1000M1, 1000L3 and 1000S1 (20 each), RNASim (10)</dd>
+      <dt>Edit</dt><dd>OPAL profile evidence added to the existing edges, weight 0.25</dd>
+      <dt>Cost</dt><dd>+52 s median merge time</dd>
+    </dl>
+  </div>
+  <table class="results">
+    <thead><tr><th>Edit strategy, best setting</th><th class="num">Change in error</th><th class="num">Better / tied / worse</th></tr></thead>
+    <tbody>
+      <tr class="ours"><td>OPAL evidence on existing edges</td><td class="num">&minus;0.592</td><td class="num">53 / 10 / 7</td></tr>
+      <tr><td>Strict-K pruning with optimizer, K = 5</td><td class="num">&minus;0.112</td><td class="num">37 / 26 / 7</td></tr>
+      <tr><td>Trace with optimizer</td><td class="num">&minus;0.088</td><td class="num">28 / 41 / 1</td></tr>
+      <tr><td>Strict-K pruning, K = 4</td><td class="num">&minus;0.060</td><td class="num">19 / 45 / 6</td></tr>
+      <tr><td>Strict-KN pruning</td><td class="num">&minus;0.012</td><td class="num">14 / 46 / 10</td></tr>
+      <tr><td>Triadic edge addition</td><td class="num">&minus;0.005</td><td class="num">0 / 70 / 0</td></tr>
+      <tr><td>Neighborhood overlap reweighting</td><td class="num">&minus;0.004</td><td class="num">7 / 59 / 4</td></tr>
+      <tr><td>Embeddedness reweighting</td><td class="num">&minus;0.003</td><td class="num">1 / 69 / 0</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><b>Table 1.</b> Change in error against unmodified MAGUS on the same 70 datasets, in percentage points; negative is better. Each strategy's setting was picked on these datasets. A change within 0.1 counts as a tie.</p>
+  <div class="body">
+    <h2><b>01</b>&ensp;Where the edit goes</h2>
+    <div class="txt"><figure class="pipe" aria-label="Subset alignments form an alignment graph; our edit changes the graph before clustering and tracing produce the final alignment.">
+      <figcaption class="pipe-title mono">MAGUS merges subset alignments through a graph</figcaption>
+      <ol class="pipe-flow mono"><li class="">Subset alignments</li><li class="">Alignment graph</li><li class="hi">Our edit</li><li class="">Clustering</li><li class="">Trace</li><li class="">Final alignment</li></ol>
+    </figure>
+    <p>The winning edit adds evidence from profile-profile alignment (OPAL) to edges that already exist, without adding or removing any.</p></div>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;By dataset</h2>
+    <div class="txt"><ul><li>ROSE 1000M1: &minus;0.93</li><li>ROSE 1000S1: &minus;0.62</li><li>ROSE 1000L3: &minus;0.56</li><li>RNASim: +0.09 (slightly worse)</li></ul></div>
+    <div class="rule"></div>
+    <h2><b>03</b>&ensp;Headroom</h2>
+    <div class="txt"><p>Rebuilding the graph from the true alignment would cut error by 4.34 points, and fixing only its edges by 2.69. Both of these use the true alignment, which you do not have in practice, so they only show how much room is left.</p></div>
+    <div class="rule"></div>
+    <h2><b>04</b>&ensp;How it was run</h2>
+    <div class="txt"><ul><li>MAGUS pinned at commit 39041fc, FastSP at 146c409, everything else pinned by the Dockerfile. Every run used the same container image on a compute cluster.</li><li>Data from the public ROSE and RNASim benchmark collection (doi:10.13012/B2IDB-2643961_V1).</li></ul></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

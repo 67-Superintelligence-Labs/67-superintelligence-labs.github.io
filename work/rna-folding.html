@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RNA folding visualizer · 67 Superintelligence Labs</title>
+<meta name="description" content="Enumerates every optimal and near-optimal Nussinov fold of an RNA sequence, draws one, and maps how often each base pair appears.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="67 Superintelligence Labs">
+<meta property="og:title" content="RNA folding visualizer">
+<meta property="og:description" content="Enumerates every optimal and near-optimal Nussinov fold of an RNA sequence, draws one, and maps how often each base pair appears.">
+<meta property="og:url" content="https://67-superintelligence-labs.github.io/work/rna-folding.html">
+<meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css?v=37">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="67 Superintelligence Labs, home">
+      <svg class="logo" viewBox="50 50 300 300" aria-hidden="true"><g transform="rotate(-10.5 200 200)"><g class="six"><rect x="73.5" y="117.2" width="60" height="60"/><rect x="73.5" y="191.4" width="60" height="60"/><rect x="73.5" y="265.6" width="60" height="60"/><rect x="147.7" y="191.4" width="60" height="60"/><rect x="147.7" y="265.6" width="60" height="60"/></g><g class="seven"><rect x="190.9" y="73.1" width="60" height="60"/><rect x="265.1" y="73.1" width="60" height="60"/><rect x="265.1" y="147.3" width="60" height="60"/><rect x="265.1" y="221.5" width="60" height="60"/></g></g></svg>
+      <span class="bar"></span>
+      <span><b>67</b> Superintelligence Labs</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="top">
+    <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Computational biology</div>
+    <h1>RNA folding visualizer</h1>
+    <p class="dek">Enter an RNA sequence to list its optimal and near-optimal Nussinov folds within a score threshold. It draws the first structure and shows how often each base pair appears across all of them.</p>
+    <p class="links mono"><a href="https://evanlin23.github.io/nussinov-visualizer/">Open the visualizer</a><a href="https://github.com/evanlin23/nussinov-visualizer">Code</a></p>
+  </div>
+  <div class="duo">
+    <figure>
+      <img src="img/rna-struct.jpg" width="1356" height="802" alt="The drawn secondary structure of a 23-nucleotide RNA sequence: two short stems, each ending in a loop.">
+      <figcaption class="tcap">The first structure found.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/rna-heat.jpg" width="1356" height="1358" alt="A heatmap of base-pair frequencies across all 67 structures.">
+      <figcaption class="tcap">How often each base pair appears across all 67.</figcaption>
+    </figure>
+  </div>
+  <p class="tcap">ACCGAAAGCUUUGUUUUUAACGU, a 23-nucleotide sequence we went looking for: it scores 7 and has exactly 67 optimal folds.</p>
+  <div class="body">
+    <h2><b>01</b>&ensp;From sequence to structures</h2>
+    <div class="txt"><figure class="pipe" aria-label="The sequence fills a weighted Nussinov table; a traceback within the threshold lists all structures, which are drawn and summarized in a heatmap.">
+      <figcaption class="pipe-title mono">Runs in your browser</figcaption>
+      <ol class="pipe-flow mono"><li class="">RNA sequence</li><li class="">Weighted Nussinov table</li><li class="">Traceback within threshold</li><li class="">All structures</li><li class="">Drawing and heatmap</li></ol>
+    </figure></div>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;Details</h2>
+    <div class="txt"><ul><li>Input: up to 200 nucleotides of A, C, G, U and inosine, with editable pair weights.</li><li>Near-optimal means every structure within a chosen score threshold of the best.</li><li>O(n&sup3;) time and O(n&sup2;) memory, all in the browser.</li><li>Fill the Nussinov table, maximizing total pair weight instead of the number of pairs.</li><li>Trace back every path whose total loss stays within the threshold, so near-optimal folds come out alongside the optimal ones.</li><li>A benchmark page times the table fill and the traceback as sequences grow.</li></ul></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap mono muted">
+    <span>&copy; 2026 67 Superintelligence Labs. Brainrot for a better world.</span>
+    <span class="fl"><a href="../#work">All work</a><a href="https://github.com/67-Superintelligence-Labs">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
