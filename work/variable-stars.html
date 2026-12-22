@@ -22,6 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/site.css?v=37">
+<link rel="stylesheet" href="live/live.css?v=1">
 </head>
 <body>
 
@@ -39,39 +40,61 @@
   <div class="top">
     <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Astronomy</div>
     <h1>Variable stars in TESS and ZTF</h1>
-    <p class="dek">We search public sky-survey data for stars whose brightness repeats on a regular cycle and that no existing catalog lists.</p>
+    <p class="dek">We look through public sky-survey data for stars that brighten and dim on a regular cycle and aren&#x27;t in the main catalogs yet.</p>
   </div>
   <figure class="shot plate">
     <img src="img/variable-stars-folded.jpg" width="1440" height="880" alt="Six phase-folded light curves in ZTF g and r bands: two sharp eclipses, two rounded double-dip curves, and two smooth waves, each labeled by type and period.">
-    <figcaption class="tcap">Six of the new variables, folded on their periods. They include eclipsing binaries, an ellipsoidal variable and a spotted rotator, labeled here by type and period only. The data is from ZTF.</figcaption>
+    <figcaption class="tcap">Six of the new variables, folded on their periods and labeled by type and period. The data is from ZTF.</figcaption>
   </figure>
   <div class="claim">
     <div class="stat">
-      <div class="num">39</div>
-      <p>Periodic variable stars we have found so far that appear in no major catalog.</p>
+      <div class="num"><span data-live="stars.new">56</span></div>
+      <p>Periodic variable stars we have found that VSX, Gaia DR4 and SIMBAD don&#x27;t list as variable.</p>
     </div>
     <dl class="mono">
-      <dt>Searched</dt><dd>About 30% of the ZTF sky, and every red dwarf within 100 pc with a TESS light curve</dd>
-      <dt>New means</dt><dd>Nothing in AAVSO VSX within 10&Prime;, no Gaia DR4 variable within 3&Prime;, nothing in SIMBAD within 3&Prime;</dd>
-      <dt>Types</dt><dd>27 eclipsing binaries, plus 6 ellipsoidal and 6 rotating candidates</dd>
-      <dt>Also</dt><dd>116 cataloged variables given their first period or type</dd>
-      <dt>Status</dt><dd>Unpublished, and not yet submitted to any catalog</dd>
+      <dt>Searched</dt><dd><span data-live="stars.parts">4,962</span> of <span data-live="stars.parts_total">9,933</span> ZTF DR23 sky partitions (<span data-live="stars.pct">50.0</span>%)</dd>
+      <dt>New means</dt><dd>Nothing in AAVSO VSX within 10&Prime;, no Gaia DR4 variable within 3&Prime;, no SIMBAD variable within 3&Prime;</dd>
+      <dt>Types</dt><dd><span data-live="stars.eclipsing">37</span> eclipsing binaries, <span data-live="stars.ellipsoidal">6</span> ellipsoidal and <span data-live="stars.rotating">12</span> rotating candidates, <span data-live="stars.pulsating">1</span> pulsating</dd>
+      <dt>Also</dt><dd><span data-live="stars.firsts">116</span> known variables given a first or corrected period or type</dd>
+      <dt>Status</dt><dd>Unpublished. We haven&#x27;t submitted any of the <span data-live="stars.new">56</span> to a catalog</dd>
     </dl>
   </div>
   <div class="body">
-    <h2><b>01</b>&ensp;How it works</h2>
-    <div class="txt"><figure class="pipe" aria-label="Survey light curves go through a period search, artifact filters, review by eye and a cross-match against catalogs.">
-      <figcaption class="pipe-title mono">Every candidate clears the same checks</figcaption>
-      <ol class="pipe-flow mono"><li class="">Survey light curves</li><li class="">Period search</li><li class="">Artifact filters</li><li class="">Review by eye</li><li class="">Catalog cross-match</li></ol>
+    <h2><b>01</b>&ensp;The search so far</h2>
+    <div class="txt">
+      <div class="meter" role="img" aria-label="Share of ZTF partitions searched"><i data-live-width="stars.pct" style="width:50.0%"></i></div>
+      <p class="mono"><span data-live="stars.parts">4,962</span> of <span data-live="stars.parts_total">9,933</span> ZTF partitions searched (<span data-live="stars.pct">50.0</span>%), <span data-live="stars.new">56</span> new stars</p>
+      <p class="lv">These counts are from <span data-live="stars.asof">December 22, 2026, 12:59 UTC</span>, and the search is still running.</p>
+      <p>We first counted 87 new stars, which was wrong. One catalog query had been cut off at 50,000 rows without an error, so some stars that were already known looked new. We also had a dwarf nova candidate that turned out to be a survey artifact. We searched Gaia DR4 for unseen massive companions too, and found no credible new black hole.</p>
+    </div>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;How it works</h2>
+    <div class="txt"><figure class="pipe" aria-label="Survey light curves go through a period search, artifact filters, plot review and a cross-match against catalogs.">
+      <figcaption class="pipe-title mono">What each candidate goes through</figcaption>
+      <ol class="pipe-flow mono"><li class="">Survey light curves</li><li class="">Period search</li><li class="">Artifact filters</li><li class="">Plot review</li><li class="">Catalog cross-match</li></ol>
     </figure></div>
     <div class="rule"></div>
-    <h2><b>02</b>&ensp;Checks</h2>
-    <div class="txt"><ul><li>A period has to repeat in independent light curves. Of the new variables seen in more than one ZTF field, 13 of 14 repeat in every field.</li><li>Every surviving candidate is inspected by eye: of 728 reviewed, 282 were real and 272 were junk.</li><li>As a blind test the same pipeline recovers known objects: 38 TESS planet candidates, about 20 supernovae and several active galaxies.</li></ul></div>
+    <h2><b>03</b>&ensp;Checks</h2>
+    <div class="txt">
+      <p>A real period should show up in light curves taken separately. By December 20, 2026 we had tested 17 new stars that appear in more than one ZTF field. For 14 of them the period shows in every light curve. The other 3 each miss it in one sparse light curve.</p>
+      <p>The plots of every surviving candidate are reviewed one at a time. Out of <span data-live="stars.reviewed">795</span> so far, <span data-live="stars.real">302</span> were real and <span data-live="stars.junk">314</span> were junk. The other <span data-live="stars.undecided">179</span> were undecided or already known.</p>
+      <p>We also run two related searches, one for transits in TESS and one for one-off events in ZTF. Without being told where to look, they found 38 known TESS planet candidates and more than 20 known supernovae.</p>
+    </div>
     <div class="rule"></div>
-    <h2><b>03</b>&ensp;Caveats</h2>
-    <div class="txt"><ul><li>&ldquo;New&rdquo; means absent from those three catalogs. Other surveys occasionally list one.</li><li>The review by eye has not been repeated independently.</li><li>No new planet candidate survived the TESS checks.</li></ul></div>
+    <h2><b>04</b>&ensp;Caveats</h2>
+    <div class="txt">
+      <p>New only means that a star isn&#x27;t listed as variable in those three catalogs. When we last checked, 4 of the 56 were in the ATLAS catalog, marked &ldquo;dubious&rdquo;.</p>
+      <p>The plot review was automated, and no person has repeated it yet.</p>
+      <p>We searched 61,900 red dwarfs in TESS for planets, and no new candidate survived the checks.</p>
+    </div>
+    <div class="rule"></div>
+    <h2><b>05</b>&ensp;What we&#x27;re not publishing</h2>
+    <div class="txt">
+      <p>We are holding back the names and positions of the new stars until we submit them to a catalog. We have also seen some possible one-off events, like fades and flares we can&#x27;t explain, but none is confirmed, so they aren&#x27;t here.</p>
+    </div>
   </div>
 </main>
+<script type="module" src="live/live.js"></script>
 
 <footer>
   <div class="wrap mono muted">
