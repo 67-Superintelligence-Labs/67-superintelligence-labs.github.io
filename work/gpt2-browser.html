@@ -22,6 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/site.css?v=37">
+<link rel="stylesheet" href="gpt2/demo.css?v=1">
 </head>
 <body>
 
@@ -39,31 +40,71 @@
   <div class="top">
     <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Systems</div>
     <h1>GPT-2 in your browser</h1>
-    <p class="dek">GPT-2 small on your own GPU, in this tab, with WebGPU.</p>
-    <p class="links mono"><a href="https://github.com/67-Superintelligence-Labs/gpt2-webgpu">Code</a></p>
+    <p class="dek">GPT-2 small on your own GPU, in this tab, with WebGPU. Click any word to see what else it could have said.</p>
   </div>
 
-  <div class="demo-wrap">
-      <div class="demo">
-                <textarea id="prompt" rows="3" placeholder="Type a prompt"></textarea>
-        <div class="demo-row"><button id="run" type="button">Load model</button><span id="status" class="mono muted"></span></div>
-        <div id="out" class="demo-out"></div>
-        <dl class="demo-stats mono">
-          <dt>First token</dt><dd id="s-pre">&mdash;</dd>
-          <dt>Decode tok/s</dt><dd id="s-dec">&mdash;</dd>
-          <dt>GPU</dt><dd id="s-gpu">&mdash;</dd>
-        </dl>
+  <div class="body gx" style="padding-top:0">
+    <h2><b>01</b>&ensp;Write</h2>
+    <div class="txt">
+      <textarea id="prompt" rows="3" aria-label="Prompt" placeholder="Type a prompt">The strangest thing about the city was</textarea>
+      <div class="gx-ctl mono">
+        <label>Temperature <output id="o-temp"></output><input id="c-temp" type="range" min="0" max="2" step="0.05" value="0.8"></label>
+        <label>Top-p <output id="o-topp"></output><input id="c-topp" type="range" min="0.05" max="1" step="0.05" value="1"></label>
+        <label>Min-p <output id="o-minp"></output><input id="c-minp" type="range" min="0" max="0.5" step="0.01" value="0.05"></label>
+        <label>Top-k, 0 is off <output id="o-topk"></output><input id="c-topk" type="number" min="0" max="50257" value="0"></label>
+        <label>Seed<input id="c-seed" type="text" inputmode="numeric" placeholder="random"></label>
+        <label>New tokens, up to 400<input id="c-len" type="number" min="1" max="400" value="120"></label>
       </div>
+      <div class="gx-row">
+        <span class="gx-seg" id="mode" role="group" aria-label="How to pick tokens"><button type="button" value="sampled" aria-pressed="true">Sampled</button><button type="button" value="greedy" aria-pressed="false">Greedy</button><button type="button" value="both" aria-pressed="false">Side by side</button></span>
+        <button id="run" class="go" type="button">Load model</button><span id="status" class="mono muted" role="status"></span>
+      </div>
+      <div class="gx-row mono">
+        <span class="gx-seg" id="tint" role="group" aria-label="Color tokens by"><button type="button" value="surprisal" aria-pressed="true">Surprisal</button><button type="button" value="entropy" aria-pressed="false">Entropy</button><button type="button" value="off" aria-pressed="false">No color</button></span>
+        <span class="gx-key" id="key">0 bits <i></i> 12 or more</span>
+      </div>
+      <div id="panes" class="gx-panes"></div>
+      <div id="look"></div>
+      <dl class="demo-stats mono" style="margin-top:20px">
+        <dt>First token</dt><dd id="s-pre">&mdash;</dd>
+        <dt>Decode</dt><dd id="s-dec">&mdash;</dd>
+        <dt>Seed</dt><dd id="s-seed">&mdash;</dd>
+        <dt>Running on</dt><dd id="s-gpu">&mdash;</dd>
+      </dl>
+      <p class="gx-note">Surprisal is how unlikely the chosen token was, &minus;log<sub>2</sub>&thinsp;p. Entropy is how unsure the model was before choosing. Your prompt is in italics, and it stays in this tab.</p>
     </div>
-    <div class="rule">
-  </div>
-
-  <div class="body">
-    <h2><b>01</b>&ensp;Optimizations</h2>
+    <div class="rule"></div>
+    <h2><b>02</b>&ensp;Perplexity of any text</h2>
+    <div class="txt gx">
+      <textarea id="text" rows="5" aria-label="Text to score" placeholder="Paste a paragraph">It was a bright cold day in the lab, and the clocks were wrong again. The robot raised one hand, then the other, and nobody could say why. By lunch it had learned to wave at the vending machine, which did not wave back.</textarea>
+      <div class="gx-row"><button id="score" class="go" type="button">Load model</button><span id="ppl-state" class="mono muted" role="status"></span></div>
+      <div id="ppl" class="gx-big" hidden><b id="ppl-num"></b><span id="ppl-of" class="mono"></span></div>
+      <div id="text-pane" style="margin-top:16px"></div>
+      <p class="gx-note">Perplexity is exp of the average &minus;ln&thinsp;p over the tokens, where p is the chance the model gave each token from the ones before it. A perplexity of 20 means it was as unsure, on average, as an even pick between 20 tokens. The text starts after an end-of-text marker, so its first token counts too. At most 1,023 tokens, GPT-2 small with 4-bit weights.</p>
+    </div>
+    <div class="rule"></div>
+    <h2><b>03</b>&ensp;Benchmark this device</h2>
+    <div class="txt">
+      <div class="gx-row"><button id="bench" class="go" type="button">Load model</button><span id="bench-state" class="mono muted" role="status"></span></div>
+      <table class="results" id="bench-table" hidden>
+        <tbody>
+          <tr><td>Running on</td><td class="num" id="b-back"></td></tr>
+          <tr><td>Reading a prompt<small id="b-pre-c"></small></td><td class="num" id="b-pre"></td></tr>
+          <tr><td>Writing<small id="b-dec-c"></small></td><td class="num" id="b-dec"></td></tr>
+          <tr><td>Perplexity, measured here<small id="b-ppl-c"></small></td><td class="num" id="b-ppl"></td></tr>
+          <tr><td>Perplexity, original weights<small id="b-ref-c"></small></td><td class="num" id="b-ref"></td></tr>
+          <tr><td>Download<small>All weights: 4-bit layers, 8-bit token table, 124M parameters</small></td><td class="num">90 MB</td></tr>
+        </tbody>
+      </table>
+      <p class="gx-note">What shrinking the weights to 4 bits costs: over the whole WikiText-2 raw test set, 283,287 tokens in separate windows of 1,023, perplexity goes from 29.53 with the original 32-bit weights to 33.25 with ours. We measured both ahead of time in PyTorch, on a CPU.</p>
+      <p class="gx-note">WikiText-2 is text from Wikipedia, used under CC BY-SA.</p>
+    </div>
+    <div class="rule"></div>
+    <h2><b>04</b>&ensp;Optimizations</h2>
     <div class="txt">
       <h3 class="tier mono">Quantization</h3>
       <ul class="opts">
-        <li><b>4-bit weights</b><span>Transformer layers in int4 with an fp16 scale per 32 weights. 86 MB in total.</span></li>
+        <li><b>4-bit weights</b><span>Transformer layers in int4 with an fp16 scale per 32 weights. 90 MB in total.</span></li>
         <li><b>Tied int8 embedding</b><span>One table serves the token lookup and the logits.</span></li>
       </ul>
       <h3 class="tier mono">Kernels</h3>
@@ -80,15 +121,24 @@
         <li><b>Fused epilogues</b><span>Bias, GELU and residual add applied before results are stored.</span></li>
         <li><b>LayerNorm fused into the next matmul</b><span>Each decode workgroup normalizes its own input.</span></li>
         <li><b>K/V written by the QKV matmul</b><span>No separate cache-append kernel during decode.</span></li>
-        <li><b>Last-row logits only</b><span>Prefill computes logits just for the final position.</span></li>
+        <li><b>Last-row logits only</b><span>While writing, prefill computes logits just for the final position.</span></li>
       </ul>
       <h3 class="tier mono">Decoding</h3>
       <ul class="opts">
         <li><b>KV cache</b><span>Each decode step computes only the new token.</span></li>
-        <li><b>Sampling on the GPU</b><span>Min-p filter and Gumbel-max sampling; logits stay on the GPU.</span></li>
+        <li><b>Sampling on the GPU</b><span>Temperature, top-k, top-p, min-p and Gumbel-max sampling; logits stay on the GPU.</span></li>
         <li><b>GPU-resident decode loop</b><span>Each step reads its token from GPU memory; 16 steps per submission.</span></li>
         <li><b>Two submissions in flight</b><span>The next batch is queued while the page reads the previous one.</span></li>
         <li><b>Buffers allocated once</b><span>Every activation and the cache are created at load.</span></li>
+      </ul>
+      <h3 class="tier mono">Looking inside</h3>
+      <ul class="opts">
+        <li><b>Summaries made on the GPU</b><span>Rank, entropy and the top ten leave the GPU, 128 bytes per position instead of 201 KB.</span></li>
+        <li><b>Layer view from the cache</b><span>Opening a token replays one decode step, not the whole text.</span></li>
+      </ul>
+      <h3 class="tier mono">Without WebGPU</h3>
+      <ul class="opts">
+        <li><b>CPU fallback</b><span>The same 4-bit weights in WebAssembly SIMD, off the main thread, with 16-bit activations.</span></li>
       </ul>
       <h3 class="tier mono">Loading</h3>
       <ul class="opts">
@@ -99,7 +149,8 @@
     </div>
   </div>
 </main>
-<script type="module" src="gpt2/demo.js"></script>
+<div id="tip" class="gx-tip mono" hidden></div>
+<script type="module" src="gpt2/demo.js?v=2"></script>
 
 <footer>
   <div class="wrap mono muted">

@@ -4,6 +4,7 @@
 // step reads it from there, so many steps go out in one submission with no CPU round trip.
 const D = 768, H = 12, L = 12, F = 3072, V = 50257, VP = 50260, CTX = 1024;
 export const MAXM = 512;
+const ROWS = 32; // rows of logits held at once when every position is scored
 const SLOT = 256;
 const KV4 = L * CTX * D / 4; // V half of the KV buffer starts here (in vec4s)
 
@@ -238,34 +239,80 @@ var<workgroup> red4: array<vec4f, 256>;
   }
 }`;
 
+// Which tokens survive the sampling controls, shared by SAMPLE and ANALYZE.
+// Everything is expressed as d = (largest logit - logit), so a token is kept when d <= cutoff.
+// Order: temperature, then top-k, then top-p on what is left, then min-p. The cutoffs come from a
+// bisection over the bits of d (non-negative floats sort like their bit patterns), so they are exact.
+// N = temperature bits, K = ln(min-p) bits, layer = top-k (0 = off), xrow = top-p bits (1 = off).
+const CUTOFF = LB => /* wgsl */`
+var<workgroup> rv: array<f32, 256>;
+fn total(v: f32, t: u32) -> f32 {
+  rv[t] = v; workgroupBarrier();
+  for (var s = 128u; s > 0u; s >>= 1u) { if (t < s) { rv[t] += rv[t + s]; } workgroupBarrier(); }
+  let out = rv[0]; workgroupBarrier(); return out;
+}
+fn largest(v: f32, t: u32) -> f32 {
+  rv[t] = v; workgroupBarrier();
+  for (var s = 128u; s > 0u; s >>= 1u) { if (t < s) { rv[t] = max(rv[t], rv[t + s]); } workgroupBarrier(); }
+  let out = rv[0]; workgroupBarrier(); return out;
+}
+fn cutoff(t: u32, lb: u32, mx: f32, temp: f32) -> f32 {
+  var cut = 1e30;
+  if (p.layer != 0u) {
+    var lo = 0u; var hi = bitcast<u32>(1000.0f);
+    for (var it = 0u; it < 31u; it++) {
+      let mid = (lo + hi) / 2u; let dm = bitcast<f32>(mid);
+      var c = 0.0;
+      for (var i = t; i < ${V}u; i += 256u) { if (mx - ${LB}[lb + i] <= dm) { c += 1.0; } }
+      if (total(c, t) >= f32(p.layer)) { hi = mid; } else { lo = min(mid + 1u, hi); }
+    }
+    cut = bitcast<f32>(hi);
+  }
+  let topp = bitcast<f32>(p.xrow);
+  if (p.xrow != 0x3f800000u) {
+    var z = 0.0;
+    for (var i = t; i < ${V}u; i += 256u) { let d = mx - ${LB}[lb + i]; if (d <= cut) { z += exp(-d / temp); } }
+    let need = topp * total(z, t);
+    var lo = 0u; var hi = bitcast<u32>(1000.0f);
+    for (var it = 0u; it < 31u; it++) {
+      let mid = (lo + hi) / 2u; let dm = min(bitcast<f32>(mid), cut);
+      var c = 0.0;
+      for (var i = t; i < ${V}u; i += 256u) { let d = mx - ${LB}[lb + i]; if (d <= dm) { c += exp(-d / temp); } }
+      if (total(c, t) >= need) { hi = mid; } else { lo = min(mid + 1u, hi); }
+    }
+    cut = min(cut, bitcast<f32>(hi));
+  }
+  return min(cut, -temp * bitcast<f32>(p.K));
+}`;
+
 // Pick the next token on the GPU and append it to the token list.
-// N = temperature bits, K = ln(min-p) bits. Temperature 0 means greedy.
-// Sampling keeps tokens with probability >= min-p x the top token's, then uses the Gumbel-max trick.
+// Temperature 0 means greedy; otherwise the Gumbel-max trick over the tokens that are kept.
 const SAMPLE = COMMON + /* wgsl */`
 @group(0) @binding(1) var<storage, read_write> st: S;
 @group(0) @binding(2) var<storage, read_write> gen: array<u32>;
 @group(0) @binding(3) var<storage, read> logits: array<f32>;
-var<workgroup> rv: array<f32, 256>;
 var<workgroup> ri: array<u32, 256>;
 var<workgroup> cur: u32;
+${CUTOFF('logits')}
 fn hash(x0: u32) -> u32 { var x = x0 * 747796405u + 2891336453u; x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u; return (x >> 22u) ^ x; }
 @compute @workgroup_size(256) fn main(@builtin(local_invocation_index) t: u32) {
   if (t == 0u) { cur = select(p.pos0 + p.M - 1u, st.pos, p.dyn != 0u); }
-  let temp = bitcast<f32>(p.N); let lnminp = bitcast<f32>(p.K);
-  var mx = -1e30;
-  for (var i = t; i < ${V}u; i += 256u) { mx = max(mx, logits[i]); }
-  rv[t] = mx; workgroupBarrier();
-  for (var s = 128u; s > 0u; s >>= 1u) { if (t < s) { rv[t] = max(rv[t], rv[t + s]); } workgroupBarrier(); }
-  mx = rv[0]; let pos = cur; workgroupBarrier();
+  let temp = bitcast<f32>(p.N);
+  var m = -1e30;
+  for (var i = t; i < ${V}u; i += 256u) { m = max(m, logits[i]); }
+  let mx = largest(m, t);
+  let pos = cur; workgroupBarrier();
+  var cut = 1e30;
+  if (p.N != 0u) { cut = cutoff(t, 0u, mx, temp); }
   let seed = hash(st.seed ^ hash(pos));
   var bv = -1e30; var bi = 0u;
   for (var i = t; i < ${V}u; i += 256u) {
     let l = logits[i];
     var sc = l;
     if (temp > 0.0) {
-      if (l < mx + temp * lnminp) { continue; }
+      if (mx - l > cut) { continue; }
       let u = (f32(hash(seed ^ (i * 2654435761u)) >> 8u) + 0.5) / 16777216.0;
-      sc = l / temp - log(-log(u));
+      sc = (l - mx) / temp - log(-log(u));
     }
     if (sc > bv) { bv = sc; bi = i; }
   }
@@ -276,6 +323,64 @@ fn hash(x0: u32) -> u32 { var x = x0 * 747796405u + 2891336453u; x = ((x >> ((x 
   }
   if (t == 0u) { gen[pos + 1u] = ri[0]; st.pos = pos + 1u; }
 }`;
+
+// Summarize rows of logits, one workgroup per row, so only 128 bytes per position leave the GPU.
+// The token that actually came next is gen[pos0 + row + 1], or gen[pos0 + 1] for every row if flags is 1.
+// out: 0 log sum exp(-d), 1 entropy (nats), 2 largest logit, 3 next token, 4 its logit, 5 its rank,
+//      12..21 top ten ids, 22..31 their logits.
+const ANALYZE = COMMON + /* wgsl */`
+@group(0) @binding(1) var<storage, read> gen: array<u32>;
+@group(0) @binding(2) var<storage, read> logits: array<f32>;
+@group(0) @binding(3) var<storage, read_write> o: array<u32>;
+var<workgroup> rv: array<f32, 256>;
+var<workgroup> ri: array<u32, 256>;
+fn total(v: f32, t: u32) -> f32 {
+  rv[t] = v; workgroupBarrier();
+  for (var s = 128u; s > 0u; s >>= 1u) { if (t < s) { rv[t] += rv[t + s]; } workgroupBarrier(); }
+  let out = rv[0]; workgroupBarrier(); return out;
+}
+@compute @workgroup_size(256) fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_index) t: u32) {
+  if (wg.x >= p.M) { return; }
+  let lb = wg.x * ${VP}u; let ob = (p.xrow + wg.x) * 32u;
+  var mx = 0.0; var lv = 1e30; var li = 0u;
+  for (var k = 0u; k < 10u; k++) {
+    var bv = -1e30; var bi = ${V}u;
+    for (var i = t; i < ${V}u; i += 256u) {
+      let l = logits[lb + i];
+      if ((l < lv || (l == lv && i > li)) && l > bv) { bv = l; bi = i; }
+    }
+    rv[t] = bv; ri[t] = bi; workgroupBarrier();
+    for (var s = 128u; s > 0u; s >>= 1u) {
+      if (t < s && (rv[t + s] > rv[t] || (rv[t + s] == rv[t] && ri[t + s] < ri[t]))) { rv[t] = rv[t + s]; ri[t] = ri[t + s]; }
+      workgroupBarrier();
+    }
+    lv = rv[0]; li = ri[0]; workgroupBarrier();
+    if (k == 0u) { mx = lv; }
+    if (t == 0u) { o[ob + 12u + k] = li; o[ob + 22u + k] = bitcast<u32>(lv); }
+  }
+  let nxt = gen[p.pos0 + select(wg.x, 0u, p.flags == 1u) + 1u];
+  let nl = logits[lb + nxt];
+  var z = 0.0; var zd = 0.0; var above = 0.0;
+  for (var i = t; i < ${V}u; i += 256u) {
+    let l = logits[lb + i]; let d = mx - l; let e = exp(-d);
+    z += e; zd += e * d; if (l > nl) { above += 1.0; }
+  }
+  let Z = total(z, t); let ZD = total(zd, t); let A = total(above, t);
+  if (t == 0u) {
+    o[ob] = bitcast<u32>(log(Z)); o[ob + 1u] = bitcast<u32>(log(Z) + ZD / Z); o[ob + 2u] = bitcast<u32>(mx);
+    o[ob + 3u] = nxt; o[ob + 4u] = bitcast<u32>(nl); o[ob + 5u] = u32(A) + 1u;
+  }
+}`;
+
+function parseStats(raw, n) {
+  const f = new Float32Array(raw), u = new Uint32Array(raw), out = [];
+  for (let i = 0; i < n; i++) {
+    const b = i * 32;
+    out.push({ lse: f[b], H: f[b + 1], mx: f[b + 2], next: u[b + 3], nl: f[b + 4], rank: u[b + 5],
+      ids: Array.from(u.subarray(b + 12, b + 22)), lg: Array.from(f.subarray(b + 22, b + 32)) });
+  }
+  return out;
+}
 
 export class GPT2 {
   static async create(weightsBuf, manifest) {
@@ -305,14 +410,16 @@ export class GPT2 {
     this.a = {
       st: act(4), gen: act(CTX + 64), x: act(MAXM * D), h: act(MAXM * D), qkv: act(MAXM * 3 * D), att: act(MAXM * D),
       fc: act(MAXM * F), kv: act(2 * L * CTX * D), logits: act(VP), dummy: act(4),
+      rows: act(ROWS * VP), lx: act((L + 1) * D), lh: act((L + 1) * D), stats: act(CTX * 32),
     };
     this.params = dev.createBuffer({ size: 256 * SLOT, usage: GPUBufferUsage.UNIFORM | C });
     this.pdata = new Uint32Array(256 * SLOT / 4);
     const pipe = code => dev.createComputePipeline({ layout: 'auto', compute: { module: dev.createShaderModule({ code }), entryPoint: 'main' } });
-    this.P = { embed: pipe(EMBED), ln: pipe(LAYERNORM), mm: pipe(MATMUL(4)), mm8: pipe(MATMUL(8)), gemv: pipe(GEMV(4)), gemv8: pipe(GEMV(8)), kv: pipe(KVWRITE), attn: pipe(ATTN), sample: pipe(SAMPLE) };
+    this.P = { embed: pipe(EMBED), ln: pipe(LAYERNORM), mm: pipe(MATMUL(4)), mm8: pipe(MATMUL(8)), gemv: pipe(GEMV(4)), gemv8: pipe(GEMV(8)), kv: pipe(KVWRITE), attn: pipe(ATTN), sample: pipe(SAMPLE), analyze: pipe(ANALYZE) };
     this.slot = 0;
     this.prefill = this.buildPrefill();
     this.decode = this.buildDecode();
+    this.buildScore();
     this.reads = [0, 1, 2].map(() => dev.createBuffer({ size: 4 * 64, usage: GPUBufferUsage.MAP_READ | C }));
   }
 
@@ -343,7 +450,7 @@ export class GPT2 {
     }
     op('ln', [a.x, w['ln_f'], a.h], s => [s.M], s => [s.M]);
     op('mm8', [a.h, w['wte.q'], w['wte.s'], a.dummy, a.logits], () => [ceil(VP, 64), 1], s => [1, VP, D, 0, 0, 0, s.M - 1, 0]);
-    op('sample', [a.st, a.gen, a.logits], () => [1], s => [s.M, s.temp, s.lnminp, 0, s.pos0, 0, 0, 0]);
+    op('sample', [a.st, a.gen, a.logits], () => [1], s => [s.M, s.temp, s.lnminp, 0, s.pos0, s.topk, s.topp, 0]);
     return ops;
   }
 
@@ -364,8 +471,85 @@ export class GPT2 {
       gemv(a.fc, pfx + 'mlp.c_proj.weight', D, F, a.x, 1 | 4);
     }
     op('gemv8', [a.st, a.x, w['wte.q'], w['wte.s'], a.dummy, w['ln_f'], a.kv, a.logits], () => [ceil(VP / 4, 8)], () => [1, VP, D, 8, 0, 0, 0, 1]);
-    op('sample', [a.st, a.gen, a.logits], () => [1], s => [1, s.temp, s.lnminp, 0, 0, 0, 0, 1]);
+    op('sample', [a.st, a.gen, a.logits], () => [1], s => [1, s.temp, s.lnminp, 0, 0, s.topk, s.topp, 1]);
     return ops;
+  }
+
+  // Scoring reads logits at every position; the lens reads the residual stream after every layer.
+  buildScore() {
+    const w = this.w, a = this.a;
+    const mk = (kind, bufs, grid, set) => { const ops = []; this.op(ops, kind, bufs, grid, set); return ops; };
+    const unembed = (h, set) => mk('mm8', [h, w['wte.q'], w['wte.s'], a.dummy, a.rows], s => [Math.ceil(VP / 64), Math.ceil(s.R / 8)], set);
+    this.rowOps = [
+      ...unembed(a.h, s => [s.R, VP, D, 0, 0, 0, s.r0, 0]),
+      ...mk('analyze', [a.gen, a.rows, a.stats], s => [s.R], s => [s.R, 0, 0, 0, s.pos0 + s.r0, 0, s.pos0 + s.r0, 0]),
+    ];
+    this.lensOps = [
+      ...mk('ln', [a.lx, w['ln_f'], a.lh], s => [s.R], s => [s.R]),
+      ...unembed(a.lh, s => [s.R, VP, D, 0, 0, 0, 0, 0]),
+      ...mk('analyze', [a.gen, a.rows, a.stats], s => [s.R], s => [s.R, 0, 0, 1, s.pos, 0, 0, 0]),
+    ];
+    this.lensRead = this.device.createBuffer({ size: (L + 1) * 128 + V * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    this.statsRead = this.device.createBuffer({ size: CTX * 128, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+  }
+
+  // Write the parameters for some ops, then run them as one submission.
+  run(ops, s, after) {
+    const dev = this.device;
+    for (const o of ops) { const d = new Uint32Array(8); d.set(o.set(s)); dev.queue.writeBuffer(this.params, o.slot * SLOT, d); }
+    const e = dev.createCommandEncoder(), p = e.beginComputePass();
+    this.encode(p, ops, s); p.end(); after?.(e);
+    dev.queue.submit([e.finish()]);
+  }
+
+  // Run ids (at most CTX) through the model and describe the prediction made at every position.
+  async score(ids, opts = {}) {
+    const dev = this.device, a = this.a, n = Math.min(ids.length, CTX), CH = 128;
+    this.stopRequested = false; this.cached = null;
+    const g = new Uint32Array(n + 1); g.set(ids.slice(0, n));
+    dev.queue.writeBuffer(a.gen, 0, g);
+    const forward = this.prefill.slice(0, -2); // everything but the last-row logits and the sampler
+    for (let pos0 = 0; pos0 < n; pos0 += CH) {
+      const M = Math.min(CH, n - pos0);
+      this.run(forward, { M, pos0 });
+      if (!opts.forwardOnly) for (let r0 = 0; r0 < M; r0 += ROWS) this.run(this.rowOps, { R: Math.min(ROWS, M - r0), r0, pos0 });
+      await dev.queue.onSubmittedWorkDone();
+      opts.onProgress?.((pos0 + M) / n);
+      if (this.stopRequested) return null;
+    }
+    this.cached = ids.slice(0, n).join();
+    if (opts.forwardOnly) return null;
+    const e = dev.createCommandEncoder();
+    e.copyBufferToBuffer(a.stats, 0, this.statsRead, 0, n * 128);
+    dev.queue.submit([e.finish()]);
+    await this.statsRead.mapAsync(GPUMapMode.READ, 0, n * 128);
+    const raw = this.statsRead.getMappedRange(0, n * 128).slice(0);
+    this.statsRead.unmap();
+    return parseStats(raw, n);
+  }
+
+  // The prediction at one position: every layer's guess, and the full logits of the last one.
+  // Replays that position as a decode step on the cache left behind by score().
+  async inspect(ids, pos) {
+    const dev = this.device, a = this.a, D4 = D * 4;
+    if (this.cached !== ids.slice(0, CTX).join()) await this.score(ids, { forwardOnly: true });
+    dev.queue.writeBuffer(a.st, 0, new Uint32Array([pos, 0, 0, 0]));
+    const ops = this.decode, s = { temp: 0, lnminp: 0, topk: 0, topp: 0, R: L + 1, pos };
+    for (const o of [...ops, ...this.lensOps]) { const d = new Uint32Array(8); d.set(o.set(s)); dev.queue.writeBuffer(this.params, o.slot * SLOT, d); }
+    const e = dev.createCommandEncoder();
+    const part = o => { const p = e.beginComputePass(); this.encode(p, o, s); p.end(); };
+    for (let i = 0; i <= L; i++) {
+      part(i ? ops.slice(5 * i - 4, 5 * i + 1) : ops.slice(0, 1));
+      e.copyBufferToBuffer(a.x, 0, a.lx, i * D4, D4);
+    }
+    part(this.lensOps);
+    e.copyBufferToBuffer(a.stats, 0, this.lensRead, 0, (L + 1) * 128);
+    e.copyBufferToBuffer(a.rows, L * VP * 4, this.lensRead, (L + 1) * 128, V * 4);
+    dev.queue.submit([e.finish()]);
+    await this.lensRead.mapAsync(GPUMapMode.READ);
+    const raw = this.lensRead.getMappedRange().slice(0);
+    this.lensRead.unmap();
+    return { layers: parseStats(raw, L + 1), logits: new Float32Array(raw, (L + 1) * 128, V) };
   }
 
   encode(pass, ops, s) {
@@ -375,15 +559,16 @@ export class GPT2 {
   stop() { this.stopRequested = true; }
 
   // Generate after a prompt. Yields arrays of new token ids as they arrive.
-  // opts: temp (0 = greedy), minp, seed, maxNew, batch (decode steps per submission), onPrefill(ms)
+  // opts: temp (0 = greedy), topk (0 = off), topp (1 = off), minp (0 = off), seed, maxNew, batch (decode steps per submission), onPrefill(ms)
   async *generate(prompt, opts = {}) {
     const dev = this.device, a = this.a;
     this.stopRequested = false;
     const temp = opts.temp ?? 0.8, minp = opts.minp ?? 0.05, B = opts.batch ?? 16;
     const ids = prompt.slice(-MAXM), M = ids.length;
     const maxNew = Math.min(opts.maxNew ?? 200, CTX - M);
-    const f = new Float32Array([temp, Math.log(minp)]), fb = new Uint32Array(f.buffer);
-    const s = { M, pos0: 0, temp: fb[0], lnminp: fb[1] };
+    const f = new Float32Array([temp, minp > 0 ? Math.log(minp) : -1e30, opts.topp ?? 1]), fb = new Uint32Array(f.buffer);
+    const s = { M, pos0: 0, temp: fb[0], lnminp: fb[1], topk: Math.min(opts.topk ?? 0, V), topp: fb[2] };
+    this.cached = null;
     for (const o of this.prefill) this.pdata.set(o.set(s), o.slot * SLOT / 4);
     for (const o of this.decode) this.pdata.set(o.set(s), o.slot * SLOT / 4);
     dev.queue.writeBuffer(this.params, 0, this.pdata, 0, this.slot * SLOT / 4);
@@ -429,4 +614,4 @@ export class GPT2 {
   }
 }
 
-export const LIMITS = { CTX, MAXM, V, EOT: 50256 };
+export const LIMITS = { CTX, MAXM, V, L, EOT: 50256 };
