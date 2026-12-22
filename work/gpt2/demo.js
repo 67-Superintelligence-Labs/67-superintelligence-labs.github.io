@@ -6,9 +6,10 @@ import { shaped } from './stats.js';
 const { CTX, EOT, L } = LIMITS;
 const $ = id => document.getElementById(id);
 let running = null;
-// Progress shows next to the button that started the work; loading shows next to all of them.
+// Progress shows next to the button that started the work, or the Generate button before any click.
 const spots = { run: $('status'), score: $('ppl-state'), bench: $('bench-state') };
-const status = { set textContent(t) { for (const [k, e] of Object.entries(spots)) e.textContent = !(running in spots) || running === k ? t : ''; } };
+let spot = 'run';
+const status = { set textContent(t) { for (const [k, e] of Object.entries(spots)) e.textContent = k === spot ? t : ''; } };
 const LN2 = Math.LN2, HOT = 12; // the color scale tops out at 12 bits
 let model = null, tok = null, backend = '';
 
@@ -71,7 +72,7 @@ async function load() {
       for await (const _ of m.generate([EOT], { maxNew: 2, batch: 1, temp: 0 })) {}
       const info = m.adapter.info || {};
       backend = 'WebGPU, ' + (info.description || [info.vendor, info.architecture].filter(Boolean).join(' ') || 'GPU not named by the browser');
-      m.device.lost.then(() => { model = null; loading = null; status.textContent = 'The browser took the GPU back. Load the model again.'; buttons(); });
+      m.device.lost.then(() => { model = null; loading = null; status.textContent = 'The browser took the GPU back. Press the button to load the model again.'; buttons(); });
     } catch (e) { console.warn(e); m = null; }
   }
   if (!m) {
@@ -81,7 +82,6 @@ async function load() {
     backend = 'CPU, WebAssembly SIMD on one thread';
   }
   model = m;
-  $('s-gpu').textContent = backend;
   status.textContent = 'Ready.';
 }
 
@@ -90,19 +90,20 @@ const startLoad = () => { loading ??= load(); buttons(); return loading.then(but
 
 /* Running one job at a time: the model has a single cache. */
 
-const jobs = [['run', 'Generate'], ['score', 'Measure perplexity'], ['bench', 'Run the benchmark']];
+const jobs = [['run', 'Generate'], ['score', 'Score this text'], ['bench', 'Run the benchmark']];
 function buttons() {
   for (const [id, label] of jobs) {
     const b = $(id);
-    b.textContent = running === id ? 'Stop' : model ? label : loading ? 'Loading\u2026' : 'Load model';
+    b.textContent = running === id ? 'Stop' : !model && loading ? 'Loading\u2026' : label;
     b.disabled = running ? running !== id : (!model && !!loading) || (!canGPU && !canCPU);
   }
 }
 let halted = false;
 for (const [id] of jobs) $(id).addEventListener('click', async () => {
   try {
-    if (!model) return await startLoad();
     if (running) { halted = true; model.stop(); return; }
+    spot = id;
+    if (!model) await startLoad();
     running = id; halted = false; buttons();
     const last = await work[id]();
     status.textContent = last || (halted ? 'Stopped.' : 'Ready.');
@@ -123,7 +124,7 @@ const ctl = { temp: $('c-temp'), topk: $('c-topk'), topp: $('c-topp'), minp: $('
 const settings = () => ({ temp: +ctl.temp.value, topk: Math.max(0, Math.floor(+ctl.topk.value || 0)), topp: +ctl.topp.value, minp: +ctl.minp.value });
 function labels() {
   const s = settings();
-  $('o-temp').textContent = s.temp ? s.temp.toFixed(2) : '0 (greedy)';
+  $('o-temp').textContent = s.temp ? s.temp.toFixed(2) : '0';
   $('o-topk').textContent = s.topk ? '' : 'off';
   $('o-topp').textContent = s.topp < 1 ? s.topp.toFixed(2) : 'off';
   $('o-minp').textContent = s.minp ? s.minp.toFixed(2) : 'off';
@@ -140,14 +141,17 @@ function segmented(id, on) {
 }
 let mode = 'sampled', tint = 'surprisal';
 segmented('mode', v => { mode = v; });
-segmented('tint', v => { tint = v; for (const p of panes) p.paint(); $('key').hidden = v === 'off'; });
+segmented('tint', v => { tint = v; for (const p of panes) p.paint(); $('key').hidden = v === 'off'; hint(); });
+const HINT = { surprisal: 'The bluer a word is, the more it surprised the model. ', entropy: 'The bluer a word is, the less sure the model was before picking it. ', off: '' };
+function hint() { $('hint').textContent = HINT[tint] + 'Click any word to see what else it could have picked. Your own words are in italics.'; }
 
 /* A run of tokens you can read, color, and open up. */
 
 const tip = $('tip');
 const panes = new Set();
 class Pane {
-  constructor(host, title, insHost) {
+  constructor(host, title, insHost, spot = 'run') {
+    this.spot = spot;
     this.root = el('div'); host.append(this.root); panes.add(this);
     if (title) this.root.append(el('div', 'mono muted', title));
     this.out = el('div', 'gx-out'); this.out.setAttribute('role', 'group'); this.out.setAttribute('aria-label', 'Tokens. Use the arrow keys to move and Enter to open one.');
@@ -193,14 +197,15 @@ class Pane {
   hover(i, x, y) {
     const r = i > 0 && this.rows?.[i - 1];
     if (!r) { tip.hidden = true; return; }
-    tip.replaceChildren(el('b', '', pct(Math.exp(-nll(r)))), ` for \u201C${show(this.ids[i])}\u201D, rank ${r.rank.toLocaleString('en-US')}`, el('br'), `${(nll(r) / LN2).toFixed(1)} bits of surprisal, entropy ${(r.H / LN2).toFixed(1)} bits`);
+    tip.replaceChildren(el('b', '', pct(Math.exp(-nll(r))) + ' chance'), `, choice number ${r.rank.toLocaleString('en-US')}`);
+    if (tint === 'entropy') tip.append(el('br'), `entropy ${(r.H / LN2).toFixed(1)} bits`);
     tip.hidden = false;
     tip.style.left = Math.min(x + 12, innerWidth - 270) + 'px'; tip.style.top = Math.min(y + 18, innerHeight - 80) + 'px';
   }
 
   async open(i) {
     if (running || !model || !this.rows?.[i - 1]) return;
-    running = 'look'; buttons();
+    running = 'look'; spot = this.spot; buttons();
     this.spans[this.sel]?.classList.remove('sel'); this.sel = i; this.spans[i].classList.add('sel');
     if (model instanceof CPU) status.textContent = 'Reading that position\u2026';
     try {
@@ -219,12 +224,14 @@ class Pane {
   draw() {
     const { layers } = this.detail, r = layers[L], ins = this.ins, i = this.sel;
     ins.hidden = false; ins.replaceChildren();
-    const p = Math.exp(-nll(r));
-    ins.append(el('h4', '', `\u201C${show(this.ids[i])}\u201D had a ${pct(p)} chance`));
-    ins.append(el('div', 'gx-note', `Rank ${r.rank.toLocaleString('en-US')} of 50,257 tokens, ${(nll(r) / LN2).toFixed(1)} bits of surprisal. The model\u2019s uncertainty here was ${(r.H / LN2).toFixed(1)} bits, about the same as picking evenly between ${num(Math.exp(r.H))} tokens. These numbers use the ${i - 1} tokens before it, at temperature 1 with no sampling controls.`));
-    ins.append(el('h5', '', 'What it could have said'));
+    const p = Math.exp(-nll(r)), name = show(this.ids[i]).replace(/^\u2423(?=.)/, '');
+    ins.append(el('h4', '', `\u201C${name}\u201D had a ${pct(p)} chance`));
+    ins.append(el('p', 'gx-note', (r.rank === 1 ? 'It was the model\u2019s first choice' : `It was the model\u2019s choice number ${r.rank.toLocaleString('en-US')}`) + ' out of 50,257 tokens. These were its top choices.'));
     this.top = el('div'); ins.append(this.top); this.drawTop();
-    ins.append(el('h5', '', 'What each layer would have said'));
+    const more = el('details', 'gx-more'); more.open = !!this.more; more.addEventListener('toggle', () => { this.more = more.open; });
+    more.append(el('summary', '', 'More about this word'));
+    more.append(el('p', 'gx-note', `This word carried ${(nll(r) / LN2).toFixed(1)} bits of surprisal. Before picking it, the model\u2019s uncertainty was ${(r.H / LN2).toFixed(1)} bits, about the same as picking evenly between ${num(Math.exp(r.H))} tokens. These numbers use the ${i - 1} tokens before it, at temperature 1 with no other settings.`));
+    more.append(el('p', 'gx-note', 'The model works through 12 layers. This table shows the word it would have guessed if it had stopped after each one.'));
     const t = el('table', 'mono'), hd = el('tr');
     for (const [h, c] of [['After', ''], ['Best guess', ''], ['Its chance', 'num'], [`Rank of \u201C${show(this.ids[i])}\u201D`, 'num']]) hd.append(el('th', c, h));
     t.append(hd);
@@ -233,7 +240,8 @@ class Pane {
       tr.append(el('td', '', k ? 'layer ' + k : 'embedding'), el('td', 'tk1', show(x.ids[0])), el('td', 'num', pct(Math.exp(-x.lse))), el('td', 'num', x.rank.toLocaleString('en-US')));
       t.append(tr);
     });
-    ins.append(t, el('p', 'gx-note', 'A \u201Clogit lens\u201D: the final layer norm and output table applied to the state after each layer. Early layers were never trained to be read this way, so treat them as a rough view.'));
+    more.append(t, el('p', 'gx-note', 'This is called a logit lens. It applies the final layer norm and output table to the state after each layer. Early layers were never trained to be read this way, so this is only a rough view.'));
+    ins.append(more);
   }
 
   // Bars for the model's own distribution and for what is left of it after the controls.
@@ -243,7 +251,7 @@ class Pane {
     const list = r.ids.includes(me) ? r.ids : [...r.ids, me];
     const t = el('table', 'mono'), hd = el('tr');
     const key = (cls, text, c) => { const th = el('th', c); th.append(el('span', 'k ' + cls), text); return th; };
-    hd.append(el('th', '', 'Token'), el('th', '', ''), key('', 'Model', 'num'), key('b', 'With controls', 'num'));
+    hd.append(el('th', '', 'Token'), el('th', '', ''), key('', 'Model', 'num'), key('b', 'With settings', 'num'));
     t.append(hd);
     const top = Math.max(Math.exp(-r.lse), sh.p(r.mx));
     for (const id of list) {
@@ -254,7 +262,7 @@ class Pane {
       t.append(tr);
     }
     const parts = [s.temp ? `temperature ${s.temp.toFixed(2)}` : 'greedy', s.temp && s.topk ? `top-k ${s.topk}` : '', s.temp && s.topp < 1 ? `top-p ${s.topp.toFixed(2)}` : '', s.temp && s.minp ? `min-p ${s.minp.toFixed(2)}` : ''].filter(Boolean).join(', ');
-    this.top.replaceChildren(t, el('p', 'gx-note', `With your controls (${parts}), ${sh.kept.toLocaleString('en-US')} of 50,257 tokens can still be picked. These numbers change when you move the controls above.`));
+    this.top.replaceChildren(t, el('p', 'gx-note', `The white bars use your current settings (${parts}), which leave ${sh.kept.toLocaleString('en-US')} of 50,257 tokens to pick from. The \u2423 sign marks a space.`));
   }
 }
 
@@ -263,9 +271,11 @@ const perplexity = rows => Math.exp(rows.reduce((a, r) => a + nll(r), 0) / rows.
 /* Generate */
 
 const work = {};
+const secs = ms => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 let shownPanes = [];
 work.run = async () => {
   for (const p of shownPanes) p.remove();
+  $('hint').hidden = $('ran').hidden = true;
   const s = settings(), typed = $('c-seed').value.trim();
   const seed = typed === '' ? (Math.random() * 2 ** 32) >>> 0 : (Math.floor(+typed) || 0) >>> 0;
   const maxNew = Math.min(400, Math.max(1, Math.floor(+$('c-len').value || 200)));
@@ -274,28 +284,30 @@ work.run = async () => {
   const runs = { sampled: [['', s]], greedy: [['', { ...s, temp: 0 }]], both: [['Greedy', { ...s, temp: 0 }], ['Sampled', s]] }[mode];
   $('panes').className = 'gx-panes' + (runs.length > 1 ? ' two' : '');
   shownPanes = runs.map(([title]) => new Pane($('panes'), title, $('look')));
-  $('s-seed').textContent = mode === 'greedy' || !s.temp ? 'not used, greedy always picks the top token' : String(seed);
+  $('o-seed').textContent = mode === 'greedy' || !s.temp ? 'not used last time' : `last used ${seed}`;
   for (const p of shownPanes) p.add(prompt, true);
   for (let k = 0; k < runs.length && !halted; k++) {
     const pane = shownPanes[k], o = runs[k][1];
     status.textContent = 'Writing\u2026';
-    $('s-pre').textContent = $('s-dec').textContent = '\u2026';
-    let n = 0, t0 = 0, first = true, ended = false;
-    const onPrefill = ms => { $('s-pre').textContent = `${Math.round(ms)} ms, ${prompt.length + 1}-token prompt`; };
+    let n = 0, t0 = 0, t1 = 0, pre = 0, first = true, ended = false;
+    const onPrefill = ms => { pre = ms; };
     for await (let toks of model.generate(pane.ids.slice(), { ...o, seed, maxNew, onPrefill })) {
       if (ended) continue;
       const e = toks.indexOf(EOT); if (e >= 0) { toks = toks.slice(0, e); ended = true; model.stop(); }
       pane.add(toks);
       if (first) { first = false; t0 = performance.now(); }
-      else { n += toks.length; $('s-dec').textContent = `${num(n / ((performance.now() - t0) / 1000))} tokens/s over ${n} tokens`; }
+      else { n += toks.length; t1 = performance.now(); }
+    }
+    if (!first) {
+      $('ran').textContent = `Ran on your ${model instanceof CPU ? 'CPU' : 'GPU'}. It read your ${prompt.length}-token prompt in ${secs(pre)}` + (n ? `, then wrote ${num(n / ((t1 - t0) / 1000))} tokens a second over the next ${n}.` : '.') + ' A token is a word or part of a word.';
+      $('ran').hidden = false;
     }
     if (halted) return;
     status.textContent = 'Reading back the probabilities\u2026';
     const rows = await model.score(pane.ids);
     if (!rows) return;
-    pane.setRows(rows);
-    const gen = rows.slice(prompt.length, pane.ids.length - 1);
-    if (gen.length) pane.note.textContent = `Perplexity ${perplexity(gen).toFixed(1)} on its own ${gen.length} new tokens, at temperature 1${ended ? '. It chose to end the text here' : ''}${cut ? '. Only the last 511 tokens of the prompt were used' : ''}.`;
+    pane.setRows(rows); hint(); $('hint').hidden = false;
+    pane.note.textContent = [ended ? 'The model chose to end the text here.' : '', cut ? 'Your prompt was long, so only its last 511 tokens were used.' : ''].filter(Boolean).join(' ');
   }
 };
 
@@ -306,15 +318,15 @@ work.score = async () => {
   textPane?.remove(); textPane = null; $('ppl').hidden = true;
   const all = tok.encode($('text').value), ids = all.slice(0, CTX - 1);
   if (!ids.length) return 'Type or paste some text first.';
-  const pane = textPane = new Pane($('text-pane')); pane.add(ids);
+  const pane = textPane = new Pane($('text-pane'), '', null, 'score'); pane.add(ids);
   const rows = await model.score(pane.ids, { onProgress: f => { status.textContent = `Scoring\u2026 ${Math.round(100 * f)}%`; } });
   if (!rows) return;
   pane.setRows(rows);
   const used = rows.slice(0, ids.length), ppl = perplexity(used);
   $('ppl').hidden = false;
   $('ppl-num').textContent = ppl >= 1000 ? Math.round(ppl).toLocaleString('en-US') : ppl.toFixed(1);
-  $('ppl-of').textContent = `perplexity over ${ids.length.toLocaleString('en-US')} token${ids.length > 1 ? 's' : ''}, ${(Math.log(ppl) / LN2).toFixed(2)} bits each`;
-  pane.note.textContent = (all.length > ids.length ? `Your text is ${all.length.toLocaleString('en-US')} tokens long. Only the first ${ids.length.toLocaleString('en-US')} fit in the model\u2019s context and were counted. ` : '') + 'Hover a token for its numbers, or click it for the alternatives.';
+  $('ppl-of').textContent = `perplexity over ${ids.length.toLocaleString('en-US')} token${ids.length > 1 ? 's' : ''}`;
+  pane.note.textContent = (all.length > ids.length ? `Your text is ${all.length.toLocaleString('en-US')} tokens long. Only the first ${ids.length.toLocaleString('en-US')} fit in the model\u2019s context and were counted. ` : '') + 'The bluer words surprised the model more. Click any word to see what it expected.';
 };
 
 /* Benchmarks */
@@ -351,7 +363,7 @@ work.bench = async () => {
   }
   put('b-ppl', Math.exp(sum / n).toFixed(2));
   const c = `first ${n.toLocaleString('en-US')} tokens of the WikiText-2 raw test set, GPT-2 tokenizer, ${W === 1 ? 'one window' : W + ' separate windows'} of 1,023 tokens`;
-  put('b-ppl-c', `${c}, 4-bit weights, ${cpu ? '16-bit activations' : '32-bit math'}. Lower is better`);
+  put('b-ppl-c', `${c}, 4-bit weights, ${cpu ? '16-bit activations' : '32-bit math'}`);
   put('b-ref', REF[W].fp32.toFixed(2)); put('b-ref-c', `The same tokens and windows with the original 32-bit weights, run ahead of time in PyTorch. The 4-bit weights scored ${REF[W].int4.toFixed(2)} there`);
 };
 
@@ -359,8 +371,8 @@ work.bench = async () => {
 
 labels(); buttons();
 const conn = navigator.connection;
-if (!canGPU && !canCPU) status.textContent = 'This browser has neither WebGPU nor WebAssembly SIMD, so the model cannot run here.';
-else if (!canGPU) status.textContent = 'No WebGPU here, so this will run on your CPU instead: slower, same model. 90 MB download.';
+if (!canGPU && !canCPU) for (const e of Object.values(spots)) e.textContent = 'This browser has neither WebGPU nor WebAssembly SIMD, so the model cannot run here.';
+else if (!canGPU) status.textContent = 'This browser has no WebGPU, so the model will run on your CPU, which is slower. It is a 90 MB download.';
 // Start downloading as soon as the page opens, unless there is no GPU or the visitor is saving data or on cellular.
 else if (!(conn && (conn.saveData || conn.type === 'cellular' || /2g|3g/.test(conn.effectiveType || '')))) startLoad().catch(fail);
-else status.textContent = '90 MB download.';
+else status.textContent = 'The model is a 90 MB download.';

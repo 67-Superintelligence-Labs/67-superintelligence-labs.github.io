@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/site.css?v=37">
-<link rel="stylesheet" href="gpt2/demo.css?v=1">
+<link rel="stylesheet" href="gpt2/demo.css?v=2">
 </head>
 <body>
 
@@ -40,60 +40,59 @@
   <div class="top">
     <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Systems</div>
     <h1>GPT-2 in your browser</h1>
-    <p class="dek">This page runs GPT-2 small on your own GPU with WebGPU. Click any word to see what else the model could have picked.</p>
+    <p class="dek">GPT-2 is an early language model. Type the start of a sentence and it writes what comes next. It runs on your own computer, so nothing you type leaves this tab.</p>
   </div>
 
   <div class="body gx" style="padding-top:0">
     <h2><b>01</b>&ensp;Write</h2>
     <div class="txt">
       <textarea id="prompt" rows="3" aria-label="Prompt" placeholder="Type a prompt">The strangest thing about the city was</textarea>
-      <div class="gx-ctl mono">
-        <label>Temperature <output id="o-temp"></output><input id="c-temp" type="range" min="0" max="2" step="0.05" value="0.8"></label>
-        <label>Top-p <output id="o-topp"></output><input id="c-topp" type="range" min="0.05" max="1" step="0.05" value="1"></label>
-        <label>Min-p <output id="o-minp"></output><input id="c-minp" type="range" min="0" max="0.5" step="0.01" value="0.05"></label>
-        <label>Top-k, 0 is off <output id="o-topk"></output><input id="c-topk" type="number" min="0" max="50257" value="0"></label>
-        <label>Seed<input id="c-seed" type="text" inputmode="numeric" placeholder="random"></label>
-        <label>New tokens, up to 400<input id="c-len" type="number" min="1" max="400" value="120"></label>
+      <div class="gx-main">
+        <label class="mono" for="c-temp">Temperature <output id="o-temp"></output></label>
+        <input id="c-temp" type="range" min="0" max="2" step="0.05" value="0.8" aria-describedby="h-temp">
+        <p id="h-temp" class="gx-note">Lower picks safer, more predictable words. Higher picks more surprising ones.</p>
       </div>
-      <div class="gx-row">
-        <span class="gx-seg" id="mode" role="group" aria-label="How to pick tokens"><button type="button" value="sampled" aria-pressed="true">Sampled</button><button type="button" value="greedy" aria-pressed="false">Greedy</button><button type="button" value="both" aria-pressed="false">Side by side</button></span>
-        <button id="run" class="go" type="button">Load model</button><span id="status" class="mono muted" role="status"></span>
-      </div>
-      <div class="gx-row mono">
-        <span class="gx-seg" id="tint" role="group" aria-label="Color tokens by"><button type="button" value="surprisal" aria-pressed="true">Surprisal</button><button type="button" value="entropy" aria-pressed="false">Entropy</button><button type="button" value="off" aria-pressed="false">No color</button></span>
-        <span class="gx-key" id="key">0 bits <i></i> 12 or more</span>
-      </div>
+      <div class="gx-row"><button id="run" class="go" type="button">Generate</button><span id="status" class="mono muted" role="status"></span></div>
       <div id="panes" class="gx-panes"></div>
+      <p id="hint" class="gx-note" hidden></p>
+      <p id="ran" class="gx-note" hidden></p>
       <div id="look"></div>
-      <dl class="demo-stats mono" style="margin-top:20px">
-        <dt>First token</dt><dd id="s-pre">&mdash;</dd>
-        <dt>Decode</dt><dd id="s-dec">&mdash;</dd>
-        <dt>Seed</dt><dd id="s-seed">&mdash;</dd>
-        <dt>Running on</dt><dd id="s-gpu">&mdash;</dd>
-      </dl>
-      <p class="gx-note">Surprisal measures how unlikely the chosen token was (&minus;log<sub>2</sub>&thinsp;p). Entropy measures how unsure the model was before it chose. Your prompt is in italics and never leaves this tab.</p>
+      <details class="gx-more">
+        <summary>More settings</summary>
+        <div class="gx-set">
+          <div><label class="mono" for="c-topp">Top-p <output id="o-topp"></output></label><input id="c-topp" type="range" min="0.05" max="1" step="0.05" value="1"><p class="gx-note">Keeps the most likely words until their chances add up to this much, and drops the rest. At 1 it is off.</p></div>
+          <div><label class="mono" for="c-minp">Min-p <output id="o-minp"></output></label><input id="c-minp" type="range" min="0" max="0.5" step="0.01" value="0.05"><p class="gx-note">Drops any word whose chance is less than this fraction of the top word&#x27;s chance. Raise it to cut more odd words.</p></div>
+          <div><label class="mono" for="c-topk">Top-k <output id="o-topk"></output></label><input id="c-topk" type="number" min="0" max="50257" value="0"><p class="gx-note">Only picks from this many of the most likely words. At 0 it is off.</p></div>
+          <div><label class="mono" for="c-seed">Seed <output id="o-seed"></output></label><input id="c-seed" type="text" inputmode="numeric" placeholder="random"><p class="gx-note">The same seed, prompt and settings give the same text again on this device. Leave it empty to get something new each time.</p></div>
+          <div><label class="mono" for="c-len">New tokens</label><input id="c-len" type="number" min="1" max="400" value="120"><p class="gx-note">Sets the most it will write, up to 400. A token is a word or part of a word.</p></div>
+          <div><span class="mono">How it picks</span><span class="gx-seg" id="mode" role="group" aria-label="How to pick words"><button type="button" value="sampled" aria-pressed="true">Sampled</button><button type="button" value="greedy" aria-pressed="false">Greedy</button><button type="button" value="both" aria-pressed="false">Side by side</button></span><p class="gx-note">Sampled draws at random and favors likely words. Greedy always takes the most likely word and often repeats itself. Side by side writes one of each.</p></div>
+          <div class="wide"><span class="mono">What the color shows</span><span class="gx-seg" id="tint" role="group" aria-label="What the color shows"><button type="button" value="surprisal" aria-pressed="true">Surprisal</button><button type="button" value="entropy" aria-pressed="false">Entropy</button><button type="button" value="off" aria-pressed="false">No color</button></span><span class="gx-key mono" id="key">0 bits <i></i> 12 or more</span><p class="gx-note">Surprisal is how unlikely the picked word was (&minus;log<sub>2</sub>&thinsp;p). Entropy is how unsure the model was before it picked. This changes the colors but not the text.</p></div>
+        </div>
+      </details>
     </div>
     <div class="rule"></div>
-    <h2><b>02</b>&ensp;Perplexity of any text</h2>
+    <h2><b>02</b>&ensp;Try your own text</h2>
     <div class="txt gx">
+      <p>This measures how predictable the model finds your text. The score is called perplexity, and a lower one means the model was less surprised.</p>
       <textarea id="text" rows="5" aria-label="Text to score" placeholder="Paste a paragraph">It was a bright cold day in the lab, and the clocks were wrong again. The robot raised one hand, then the other, and nobody could say why. By lunch it had learned to wave at the vending machine, which did not wave back.</textarea>
-      <div class="gx-row"><button id="score" class="go" type="button">Load model</button><span id="ppl-state" class="mono muted" role="status"></span></div>
+      <div class="gx-row"><button id="score" class="go" type="button">Score this text</button><span id="ppl-state" class="mono muted" role="status"></span></div>
       <div id="ppl" class="gx-big" hidden><b id="ppl-num"></b><span id="ppl-of" class="mono"></span></div>
       <div id="text-pane" style="margin-top:16px"></div>
-      <p class="gx-note">Perplexity is exp of the average &minus;ln&thinsp;p over the tokens, where p is the chance the model gave each token based on the ones before it. If it is 20, the model was on average as unsure as if it were picking evenly between 20 tokens. We put an end-of-text marker in front so the first token counts too. The model is GPT-2 small with 4-bit weights, and it reads at most 1,023 tokens.</p>
+      <p class="gx-note small">Perplexity is exp of the average &minus;ln&thinsp;p over the tokens, where p is the chance the model gave each token based on the ones before it. If it is 20, the model was on average as unsure as if it were picking evenly between 20 tokens. We put an end-of-text marker in front so the first token counts too. The model is GPT-2 small with 4-bit weights, and it reads at most 1,023 tokens.</p>
     </div>
     <div class="rule"></div>
     <h2><b>03</b>&ensp;Benchmark this device</h2>
     <div class="txt">
-      <div class="gx-row"><button id="bench" class="go" type="button">Load model</button><span id="bench-state" class="mono muted" role="status"></span></div>
+      <p>See how fast the model runs on your computer, and how much worse it got when we made it small enough to download.</p>
+      <div class="gx-row"><button id="bench" class="go" type="button">Run the benchmark</button><span id="bench-state" class="mono muted" role="status"></span></div>
       <table class="results" id="bench-table" hidden>
         <tbody>
-          <tr><td>Running on</td><td class="num" id="b-back"></td></tr>
-          <tr><td>Reading a prompt<small id="b-pre-c"></small></td><td class="num" id="b-pre"></td></tr>
-          <tr><td>Writing<small id="b-dec-c"></small></td><td class="num" id="b-dec"></td></tr>
-          <tr><td>Perplexity, measured here<small id="b-ppl-c"></small></td><td class="num" id="b-ppl"></td></tr>
-          <tr><td>Perplexity, original weights<small id="b-ref-c"></small></td><td class="num" id="b-ref"></td></tr>
-          <tr><td>Download<small>124M parameters, with 4-bit layers and an 8-bit token table</small></td><td class="num">90 MB</td></tr>
+          <tr><td>Running on<small>The part of your computer doing the work.</small></td><td class="num" id="b-back"></td></tr>
+          <tr><td>Reading a prompt<small>How fast it takes in your text before it starts to write.</small><small id="b-pre-c"></small></td><td class="num" id="b-pre"></td></tr>
+          <tr><td>Writing<small>How fast new text appears.</small><small id="b-dec-c"></small></td><td class="num" id="b-dec"></td></tr>
+          <tr><td>Perplexity, measured here<small>How well the small version guesses real text on your computer. Lower is better.</small><small id="b-ppl-c"></small></td><td class="num" id="b-ppl"></td></tr>
+          <tr><td>Perplexity, original weights<small>How well the full-size model does on the same text. The gap is what shrinking it cost.</small><small id="b-ref-c"></small></td><td class="num" id="b-ref"></td></tr>
+          <tr><td>Download<small>How much your browser has to fetch the first time.</small><small>124M parameters, with 4-bit layers and an 8-bit token table</small></td><td class="num">90 MB</td></tr>
         </tbody>
       </table>
       <p class="gx-note">Shrinking the weights to 4 bits makes the model a bit worse. On the whole WikiText-2 raw test set (283,287 tokens in separate windows of 1,023), perplexity is 29.53 with the original 32-bit weights and 33.25 with ours. We measured both ahead of time in PyTorch on a CPU.</p>
@@ -102,6 +101,9 @@
     <div class="rule"></div>
     <h2><b>04</b>&ensp;Optimizations</h2>
     <div class="txt">
+      <p>We store most of the model&#x27;s weights in 4 bits instead of 32, which brings the download to 90 MB. The GPU code is written for this one model, and the GPU picks each word itself so it doesn&#x27;t have to wait for the page. If your browser has no WebGPU, the page runs the same weights on your CPU, which is slower.</p>
+      <details class="gx-more">
+        <summary>All the optimizations</summary>
       <h3 class="tier mono">Quantization</h3>
       <ul class="opts">
         <li><b>4-bit weights</b><span>Transformer layers in int4 with an fp16 scale per 32 weights. 90 MB in total.</span></li>
@@ -146,11 +148,12 @@
         <li><b>Kernels compiled and warmed at load</b><span>A one-token run at load triggers shader compilation.</span></li>
         <li><b>Weights cached in the browser</b><span>Later visits load the weights from the browser cache.</span></li>
       </ul>
+      </details>
     </div>
   </div>
 </main>
 <div id="tip" class="gx-tip mono" hidden></div>
-<script type="module" src="gpt2/demo.js?v=3"></script>
+<script type="module" src="gpt2/demo.js?v=4"></script>
 
 <footer>
   <div class="wrap mono muted">
