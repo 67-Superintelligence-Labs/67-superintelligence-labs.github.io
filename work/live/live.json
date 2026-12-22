@@ -1,16 +1,16 @@
 {
- "updated": "2026-12-22T13:24Z",
+ "updated": "2026-12-22T14:16Z",
  "efx": {
-  "asof": "2026-12-22T13:19Z",
-  "parts": 255,
+  "asof": "2026-12-22T14:06Z",
+  "parts": 260,
   "parts_total": 3000,
-  "cores": 41539,
+  "cores": 42353,
   "cores_total": 488663,
-  "pct": 8.5,
+  "pct": 8.7,
   "counterexamples": 0
  },
  "stars": {
-  "asof": "2026-12-22T12:59Z",
+  "asof": "2026-12-22T14:04Z",
   "parts": 4962,
   "parts_total": 9933,
   "pct": 50.0,
