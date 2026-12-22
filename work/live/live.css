@@ -1,0 +1,11 @@
+/* Results pages with live numbers. Shared styles live in assets/site.css. */
+.meter { height: 10px; border: 1px solid var(--rule); margin: 14px 0 8px; }
+.meter i { display: block; height: 100%; background: var(--ink); min-width: 2px; }
+.body .txt p.lv { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0 0 16px; }
+.body .txt .results { margin: 0 0 16px; }
+.body .txt .results td { vertical-align: top; }
+.body .txt .results td:first-child { color: var(--ink); }
+.body .txt .results td.st { width: 34%; font-size: 15px; }
+.body .txt .results td b { font-weight: 600; color: var(--ink); }
+.body .txt .fix { border-left: 2px solid var(--muted); padding-left: 14px; }
+@media (max-width: 760px) { .body .txt .results tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--rule); } .body .txt .results td { display: block; border: 0; padding: 2px 0; } .body .txt .results td.st { width: auto; } .body .txt .results thead { display: none; } }
