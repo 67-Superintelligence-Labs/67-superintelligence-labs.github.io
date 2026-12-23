@@ -1,28 +1,28 @@
 {
- "updated": "2026-12-22T14:16Z",
+ "updated": "2026-12-23T14:29Z",
  "efx": {
-  "asof": "2026-12-22T14:06Z",
-  "parts": 260,
+  "asof": "2026-12-23T00:12Z",
+  "parts": 320,
   "parts_total": 3000,
-  "cores": 42353,
+  "cores": 52125,
   "cores_total": 488663,
-  "pct": 8.7,
+  "pct": 10.7,
   "counterexamples": 0
  },
  "stars": {
-  "asof": "2026-12-22T14:04Z",
-  "parts": 4962,
+  "asof": "2026-12-23T13:07Z",
+  "parts": 5798,
   "parts_total": 9933,
-  "pct": 50.0,
+  "pct": 58.4,
   "new": 56,
   "eclipsing": 37,
   "ellipsoidal": 6,
   "rotating": 12,
   "pulsating": 1,
   "firsts": 116,
-  "reviewed": 795,
-  "real": 302,
-  "junk": 314,
+  "reviewed": 811,
+  "real": 315,
+  "junk": 317,
   "undecided": 179
  }
 }
