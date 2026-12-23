@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EFX₀ when every agent values at most four goods · 67 Superintelligence Labs</title>
-<meta name="description" content="Our progress on whether EFX₀ allocations always exist when each agent values at most four goods.">
+<meta name="description" content="Complete EFX₀ allocations always exist when each agent values at most four goods. Proved in Lean for whole-number values.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="67 Superintelligence Labs">
 <meta property="og:title" content="EFX₀ when every agent values at most four goods">
-<meta property="og:description" content="Our progress on whether EFX₀ allocations always exist when each agent values at most four goods.">
+<meta property="og:description" content="Complete EFX₀ allocations always exist when each agent values at most four goods. Proved in Lean for whole-number values.">
 <meta property="og:url" content="https://67-superintelligence-labs.github.io/work/efx0-four-goods.html">
 <meta property="og:image" content="https://67-superintelligence-labs.github.io/assets/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -22,7 +22,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/site.css?v=37">
-<link rel="stylesheet" href="live/live.css?v=1">
 </head>
 <body>
 
@@ -40,98 +39,47 @@
   <div class="top">
     <div class="crumb mono"><a href="../#work">Work</a> &nbsp;/&nbsp; Fair division</div>
     <h1>EFX<sub>0</sub> when every agent values at most four goods</h1>
-    <p class="dek">We settled <a href="efx0.html">three goods</a>. With four we still don&#x27;t know the answer. This page lists what we have proved and what didn&#x27;t work.</p>
+    <p class="dek">Complete EFX<sub>0</sub> allocations always exist when each agent positively values at most four goods. Lean checks the theorem for whole-number values.</p>
+    <p class="links mono"><a href="https://github.com/evanlin23/efx0-four-goods-proof">Proof and Lean code</a></p>
   </div>
   <div class="claim">
     <div class="stat">
-      <div class="num">3</div>
-      <p>A counterexample needs at least this many &ldquo;hard&rdquo; agents. An agent with values a &ge; b &ge; c &ge; d is hard when a &lt; b + c + d and at least one of a &lt; b + d and b &lt; c + d holds.</p>
+      <div class="num">O(n<sup>3</sup>)</div>
+      <p>Rounds the algorithm needs with n &ge; 1 agents, for whole-number values, after a reduction step, when every round makes a climbing improvement as the proof does. Lean proves at most (15n+1)&middot;n(n+1)/2. It does not bound the time a round takes.</p>
     </div>
     <dl class="mono">
-      <dt>Question</dt><dd>Does a complete EFX<sub>0</sub> allocation always exist?</dd>
-      <dt>Setting</dt><dd>Nonnegative additive values, each agent values at most four goods above zero, any number of agents and goods</dd>
-      <dt>Status</dt><dd>Open. We have no proof and no counterexample</dd>
-      <dt>Reviewed by</dt><dd>Automated reviewers only. No person has refereed it</dd>
-      <dt>Lean</dt><dd>Checks four of the five results below. It confirms a bound of 2 but not yet the bound of 3</dd>
+      <dt>Valuations</dt><dd>Nonnegative and additive</dd>
+      <dt>Restriction</dt><dd>Each agent values at most four goods above zero, and any number at zero</dd>
+      <dt>Result</dt><dd>A complete EFX<sub>0</sub> allocation</dd>
+      <dt>Checked</dt><dd>Lean 4 with Mathlib, for whole-number values, no <code>sorry</code>, standard axioms only</dd>
+      <dt>Reviewed by</dt><dd>AI-assisted referees only. No human referee and no peer review</dd>
     </dl>
   </div>
   <div class="body">
-    <h2><b>01</b>&ensp;The question</h2>
-    <div class="txt">
-      <p>We want to hand out every good so that no agent envies another agent&#x27;s bundle after any one good is taken out of it. In EFX<sub>0</sub> the good taken out can be one the envious agent doesn&#x27;t care about, which makes the condition harder to meet.</p>
-    </div>
+    <h2><b>01</b>&ensp;The theorem</h2>
+    <div class="txt"><p class="thm">Every instance with at least one agent and nonnegative additive valuations, in which each agent positively values at most four goods, has a complete EFX<sub>0</sub> allocation.</p>
+    <p>EFX<sub>0</sub>, also called strong EFX, asks that no agent envies another's bundle once any single good is removed from it, including goods the agent values at zero. In symbols, v<sub>i</sub>(X<sub>i</sub>) &ge; v<sub>i</sub>(X<sub>j</sub> &minus; h) for all i &ne; j and every h in X<sub>j</sub>.</p>
+    <p>The proof is an algorithm that works in rounds. There is a written proof and a proof in Lean. They are closely related but not the same step by step.</p></div>
     <div class="rule"></div>
-    <h2><b>02</b>&ensp;Proved so far</h2>
-    <div class="txt">
-      <p>We call a four-good agent easy if a &ge; b + c + d, or if both a &ge; b + d and b &ge; c + d. Values are additive unless the table says otherwise, and there can be any number of agents and goods.</p>
-      <table class="results">
-        <thead><tr><th>An EFX<sub>0</sub> allocation exists when</th><th>Review</th></tr></thead>
-        <tbody>
-          <tr><td>One agent values at most four goods and the rest value at most three. We can also keep all but one bundle to two goods or fewer.</td><td class="st">Passed and checked in Lean</td></tr>
-          <tr><td>One agent has any monotone valuation and the rest value at most three goods.</td><td class="st">Passed and checked in Lean</td></tr>
-          <tr><td>Every agent who values four goods is easy and the rest value at most three.</td><td class="st">Passed after wording fixes and checked in Lean</td></tr>
-          <tr><td>One agent has any monotone valuation. Everyone else values at most four goods, and those who value four are easy.</td><td class="st">Passed after fixes and checked in Lean</td></tr>
-          <tr><td>Two agents value at most four goods each, with no other condition. Everyone else is easy or values at most three. This is where the 3 at the top comes from.</td><td class="st">Passed after fixes but not fully in Lean. The proof needs a computer check of 12,527,865 cases. A second program, written separately, got the same count and also found no failures</td></tr>
-        </tbody>
-      </table>
-      <p>Passed means that an automated reviewer went through the proof and found no gap. The reviewer was separate from whatever wrote the proof, but this is still weaker than peer review. The Lean versions use whole-number values, and we go from real numbers to whole numbers on paper.</p>
-    </div>
+    <h2><b>02</b>&ensp;How it's checked</h2>
+    <div class="txt"><ul>
+      <li>Machine-checked in Lean. The theorem for whole-number values, by a proof that is closely related to the written one but is not a line-by-line copy of it. Rational values reduce to whole numbers by scaling, which is done on paper. The written proof covers real values.</li>
+      <li>Also in Lean. After a reduction step, a run in which every round makes a climbing improvement has at most (15n+1)&middot;n(n+1)/2 rounds, for n &ge; 1 agents and whole-number values. Climbing improvements are the kind the proof makes.</li>
+      <li>Not formalized. The time a round takes and the time of the reduction step. Lean proves that an allocation exists, and it does not check the algorithm of the written proof.</li>
+      <li>Read by AI-assisted referees. Four of them read the written proof, two with their own programs and two by hand. There has been no human referee and no peer review.</li>
+      <li>Tested. A program runs the written proof as an algorithm and checks every step with exact integers. It caught all twelve versions that we broke on purpose. The program and the written proof have the same author, so a misreading they share would not show.</li>
+    </ul></div>
     <div class="rule"></div>
-    <h2><b>03</b>&ensp;Running now</h2>
-    <div class="txt">
-      <p>We think an EFX<sub>0</sub> allocation also exists when every four-good agent has b &ge; c + d or a &ge; b + c + d, for any number of them, with additive values and everyone else at three goods or fewer. An independent review is still going, so we don&#x27;t count this as proved.</p>
-      <p>We have started a computer check of the case with three hard agents. It isn&#x27;t finished and proves nothing yet.</p>
-      <p>We are also searching for a counterexample with six agents, exactly four of whom value four goods. The program takes <span data-live="efx.cores_total">488,663</span> basic instances, which we call cores, and looks for an EFX<sub>0</sub> allocation for every order type on each one.</p>
-      <div class="meter" role="img" aria-label="Share of cores searched"><i data-live-width="efx.pct" style="width:8.5%"></i></div>
-      <p class="mono"><span data-live="efx.cores">41,539</span> of <span data-live="efx.cores_total">488,663</span> cores (<span data-live="efx.pct">8.5</span>%), <span data-live="efx.parts">255</span> of <span data-live="efx.parts_total">3,000</span> parts finished, <span data-live="efx.counterexamples">0</span> counterexamples</p>
-      <p class="lv">These counts are from <span data-live="efx.asof">December 22, 2026, 13:19 UTC</span>. We haven&#x27;t run the checking program on them yet.</p>
-    </div>
+    <h2><b>03</b>&ensp;Known before us</h2>
+    <div class="txt"><p>Viswanathan and Mehta announced a related result in an AAMAS 2024 extended abstract with a proof sketch. It covers ordinary EFX with at most four valued goods per agent, where only goods the envious agent values are removed. EFX<sub>0</sub> asks for more, so our theorem also gives EFX allocations in their setting. We searched the literature up to December 23, 2026 and did not find the EFX<sub>0</sub> statement elsewhere, but the search could have missed papers.</p></div>
     <div class="rule"></div>
-    <h2><b>04</b>&ensp;Checked by computer</h2>
-    <div class="txt">
-      <table class="results">
-        <thead><tr><th>Case</th><th>What was checked</th></tr></thead>
-        <tbody>
-          <tr><td>6 agents, exactly three with four goods</td><td class="st">All 308,675 cores</td></tr>
-          <tr><td>6 agents, exactly two with four goods</td><td class="st">All 119,283 cores</td></tr>
-          <tr><td>5 agents, exactly four with four goods</td><td class="st">All 9,846 cores</td></tr>
-        </tbody>
-      </table>
-      <p>For every order type on every core, the program checked that a stored allocation is EFX<sub>0</sub>. Separate arguments get us from cores to all instances. We rechecked the two smaller cases with a simpler program. The checker for the 308,675 cores was written alongside the search and shares its ideas, so it isn&#x27;t fully independent.</p>
-    </div>
-    <div class="rule"></div>
-    <h2><b>05</b>&ensp;Tried, and what happened</h2>
-    <div class="txt">
-      <ul>
-      <li>We went looking for a counterexample with about 1.97 million guided tries on 6 to 8 agents and found none. The closest instance still had 32 EFX<sub>0</sub> allocations.</li>
-      <li>We hoped every agent could be given a favorite good. This is already false with 2 agents and 4 goods.</li>
-      <li>It looks like you can pick any one agent and make them envy-free. That held in over 1.5 million random instances and about 50 million small ones, all with 2 to 5 agents, but we can&#x27;t prove it.</li>
-      <li>We tried coloring the leftover goods. If we start from the opening that works for three goods, it fails on 88 of 1,659 test instances. If we can choose the opening, we know of no failure, but we have no proof either.</li>
-      <li>A matching criterion explained 6,175 of the 6,186 failing positions we had from 1,658 test instances. The other 11 break it.</li>
-      <li>We tried to repair a bad allocation with one swap. Two lemmas we needed turned out to be false, with counterexamples at 7 agents and 10 goods. That rules out this approach, but it isn&#x27;t a counterexample to EFX<sub>0</sub>.</li>
-      <li>We screened 21,924 ways to score a partial allocation, hoping for one that always goes up. The best one left also failed, on an instance with at most 4 agents and 8 goods.</li>
-      <li>A fixed-point argument needed a balance condition that held on none of our 1,659 test instances.</li>
-      </ul>
-    </div>
-    <div class="rule"></div>
-    <h2><b>06</b>&ensp;Known before us</h2>
-    <div class="txt">
-      <p>Viswanathan and Mehta announced a related result in an AAMAS 2024 extended abstract with a proof sketch. They cover ordinary EFX with at most four valued goods per agent, where only goods the agent values are removed. EFX<sub>0</sub> asks for more than that.</p>
-      <p>Our second result was already known for 3 agents (arXiv 2205.07638), and for n agents with at most n + 4 goods (arXiv 2612.20620). We looked for earlier versions of the other results, but not exhaustively, so we don&#x27;t claim they are new.</p>
-    </div>
-    <div class="rule"></div>
-    <h2><b>07</b>&ensp;Still open</h2>
-    <div class="txt">
-      <p>We don&#x27;t know what happens with three or more hard agents.</p>
-    </div>
-    <div class="rule"></div>
-    <h2><b>08</b>&ensp;What we&#x27;re not publishing</h2>
-    <div class="txt">
-      <p>We are holding back the proofs, programs and raw results because no person has refereed them.</p>
-    </div>
+    <h2><b>04</b>&ensp;What we're not publishing</h2>
+    <div class="txt"><ul>
+      <li>A bound on the total running time. It rests on a written analysis that only one AI-assisted referee has checked, and it is not formalized.</li>
+      <li>Our work on five goods. It is unfinished, and nobody outside has checked it.</li>
+    </ul></div>
   </div>
 </main>
-<script type="module" src="live/live.js"></script>
 
 <footer>
   <div class="wrap mono muted">
